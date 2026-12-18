@@ -6,6 +6,7 @@ const nextConfig = {
     config.resolve.alias = {
       ...config.resolve.alias,
       "@": path.resolve("src"), // Use ES module-compatible imports
+      canvas: false,
     };
     return config;
   },
