@@ -206,6 +206,7 @@ router.get('/event/:id', async (req, res) => {
         location: event.location,
         creatorName: event.creator?.name || 'The Host',
         completed: event.completed,
+        rsvpLocked: Boolean(event.rsvpLocked),
         invitationMedia: event.invitationMedia || null
       },
       guest
@@ -231,18 +232,30 @@ router.post('/event/:id/rsvp', async (req, res) => {
       return res.status(404).json({ error: 'Event not found' });
     }
 
+    const todayStr = new Date().toISOString().split('T')[0];
+    if (event.completed || (event.date && event.date < todayStr)) {
+      return res.status(403).json({ error: 'RSVPs are closed because this event has concluded.' });
+    }
+
+    if (event.rsvpLocked) {
+      return res.status(403).json({ error: 'RSVPs are currently locked by the host.' });
+    }
+
     const validGuestId = guestId && guestId !== 'undefined' && guestId !== 'null' ? guestId.toString() : null;
     const validEmail = email && email !== 'undefined' && email !== 'null' ? email.trim().toLowerCase() : null;
     const validPhone = phone && phone !== 'undefined' && phone !== 'null' ? phone.trim() : null;
-    const validName = name && name.trim() ? name.trim().toLowerCase() : null;
 
-    // Check if participant already exists: priority guestId -> email -> phone -> name
+    // Only update an existing participant when matched by verified identifiers: guestId -> email -> phone (never plain name alone)
     let participantIndex = -1;
+    let matchedByGuestId = false;
     if (validGuestId) {
       participantIndex = event.participants.findIndex(
         p => (p.id && p.id.toString() === validGuestId) ||
              (p._id && p._id.toString() === validGuestId)
       );
+      if (participantIndex !== -1) {
+        matchedByGuestId = true;
+      }
     }
     if (participantIndex === -1 && validEmail) {
       participantIndex = event.participants.findIndex(
@@ -254,11 +267,6 @@ router.post('/event/:id/rsvp', async (req, res) => {
         p => p.phone && p.phone.trim() === validPhone
       );
     }
-    if (participantIndex === -1 && validName) {
-      participantIndex = event.participants.findIndex(
-        p => p.name && p.name.trim().toLowerCase() === validName
-      );
-    }
 
     const statusValue = rsvpStatus === 'declined' ? 'declined' : 'attending';
     const numGuests = statusValue === 'declined' ? 0 : (parseInt(headcount, 10) || 1);
@@ -266,16 +274,19 @@ router.post('/event/:id/rsvp', async (req, res) => {
 
     if (participantIndex !== -1) {
       // Update existing participant
-      event.participants[participantIndex].rsvpStatus = statusValue;
-      event.participants[participantIndex].completed = statusValue === 'attending';
-      event.participants[participantIndex].headcount = numGuests;
-      if (dietary) event.participants[participantIndex].dietary = dietary;
-      if (note !== undefined) event.participants[participantIndex].note = cleanNote;
-      if (validEmail && !event.participants[participantIndex].email) {
-        event.participants[participantIndex].email = validEmail;
-      }
-      if (validPhone && !event.participants[participantIndex].phone) {
-        event.participants[participantIndex].phone = validPhone;
+      const existing = event.participants[participantIndex];
+      existing.rsvpStatus = statusValue;
+      existing.completed = statusValue === 'attending';
+      existing.headcount = numGuests;
+      if (dietary) existing.dietary = dietary;
+      if (note !== undefined) existing.note = cleanNote;
+      if (matchedByGuestId) {
+        if (!existing.inviteSent && name.trim()) existing.name = name.trim().slice(0, 80);
+        if (validEmail !== null) existing.email = validEmail;
+        if (validPhone !== null) existing.phone = validPhone;
+      } else {
+        if (validEmail && !existing.email) existing.email = validEmail;
+        if (validPhone && !existing.phone) existing.phone = validPhone;
       }
     } else {
       // Add as new participant to the event invitees list
@@ -296,8 +307,13 @@ router.post('/event/:id/rsvp', async (req, res) => {
 
     await event.save();
 
+    const savedParticipant = participantIndex !== -1
+      ? event.participants[participantIndex]
+      : event.participants[event.participants.length - 1];
+
     res.status(200).json({
       message: 'RSVP submitted successfully!',
+      guestId: (savedParticipant.id || savedParticipant._id).toString(),
       rsvpStatus: statusValue,
       headcount: numGuests,
       isNewGuest: participantIndex === -1

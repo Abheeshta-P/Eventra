@@ -12,7 +12,8 @@ import {
   handleGetCreatorPendingRequests,
   handleSendEventInvites,
   handleUploadInvitationMedia,
-  handleDeleteInvitationMedia
+  handleDeleteInvitationMedia,
+  handleToggleRsvpLock
 } from '../controller/eventCreator.js';
 import { uploadInvitation } from '../middleware/uploadInvitation.js';
 
@@ -25,6 +26,9 @@ router.post('/event/:eventId/send-invites', handleSendEventInvites);
 // upload and delete custom invitation media (image/pdf)
 router.post('/event/:eventId/invitation-media', uploadInvitation.single('invitationFile'), handleUploadInvitationMedia);
 router.delete('/event/:eventId/invitation-media', handleDeleteInvitationMedia);
+
+// lock or unlock guest RSVPs for an event
+router.patch('/event/:eventId/rsvp-lock', handleToggleRsvpLock);
 
 // fetch all services from serviceCategory
 router.get('/categoryServices/:serviceCategory', handleGetCategoryServices);

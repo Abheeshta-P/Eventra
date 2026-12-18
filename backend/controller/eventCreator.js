@@ -589,5 +589,39 @@ export async function handleDeleteInvitationMedia(req, res) {
   }
 }
 
+export async function handleToggleRsvpLock(req, res) {
+  try {
+    const { eventId } = req.params;
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    if (event.creator.toString() !== req.user.id) {
+      return res.status(403).json({ error: 'Unauthorized to modify this event.' });
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    if (event.completed || (event.date && today > event.date)) {
+      return res.status(400).json({ error: 'Event has already concluded.' });
+    }
+
+    const nextLocked = typeof req.body?.rsvpLocked === 'boolean'
+      ? req.body.rsvpLocked
+      : !event.rsvpLocked;
+
+    event.rsvpLocked = nextLocked;
+    await event.save();
+
+    res.status(200).json({
+      message: nextLocked ? 'RSVPs locked successfully.' : 'RSVPs unlocked successfully.',
+      rsvpLocked: event.rsvpLocked
+    });
+  } catch (error) {
+    console.error('Error toggling RSVP lock:', error);
+    res.status(500).json({ error: 'Internal server error while updating RSVP lock.' });
+  }
+}
+
 
 

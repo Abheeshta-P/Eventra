@@ -13,7 +13,8 @@ import {
   HiExternalLink,
   HiX,
   HiDocumentText,
-  HiSparkles
+  HiSparkles,
+  HiLockClosed
 } from 'react-icons/hi';
 import Link from 'next/link';
 import { Logo, PdfViewer } from '@/components';
@@ -61,17 +62,28 @@ export default function PublicRSVPPage() {
         let searchGuestId = '';
         let searchEmail = '';
         let searchName = '';
+        let previewMode = false;
+        let storedGuestId = '';
         if (typeof window !== 'undefined') {
           const urlParams = new URLSearchParams(window.location.search);
           searchGuestId = urlParams.get('guestId') || '';
           searchEmail = urlParams.get('email') || '';
           searchName = urlParams.get('name') || '';
           const previewParam = urlParams.get('preview');
-          setIsPreviewMode(previewParam === 'true' || previewParam === '1');
+          previewMode = previewParam === 'true' || previewParam === '1';
+          setIsPreviewMode(previewMode);
+          if (!previewMode && !searchGuestId && !searchEmail) {
+            try {
+              storedGuestId = window.localStorage.getItem(`eventra_rsvp_guest_${eventId}`) || '';
+            } catch {
+              // ignore storage errors
+            }
+          }
         }
 
+        const effectiveGuestId = searchGuestId || storedGuestId;
         const queryStr = new URLSearchParams({
-          ...(searchGuestId && { guestId: searchGuestId }),
+          ...(effectiveGuestId && { guestId: effectiveGuestId }),
           ...(searchEmail && { email: searchEmail })
         }).toString();
 
@@ -84,7 +96,7 @@ export default function PublicRSVPPage() {
         setEvent(data.event);
 
         if (data.guest) {
-          setGuestId(data.guest.id || searchGuestId);
+          setGuestId(data.guest.id || effectiveGuestId);
           setName(data.guest.name || searchName);
           setEmail(data.guest.email || searchEmail);
           setPhone(data.guest.phone || '');
@@ -142,7 +154,21 @@ export default function PublicRSVPPage() {
       });
 
       if (!res.ok) {
-        throw new Error('Failed to record RSVP. Please try again.');
+        const errData = await res.json().catch(() => null);
+        if (res.status === 403) {
+          setEvent((prev) => (prev ? { ...prev, rsvpLocked: true } : prev));
+        }
+        throw new Error(errData?.error || 'Failed to record RSVP. Please try again.');
+      }
+
+      const data = await res.json().catch(() => null);
+      if (data?.guestId) {
+        setGuestId(data.guestId);
+        try {
+          window.localStorage.setItem(`eventra_rsvp_guest_${eventId}`, data.guestId);
+        } catch {
+          // ignore storage errors
+        }
       }
 
       setSubmitted(true);
@@ -197,6 +223,7 @@ export default function PublicRSVPPage() {
 
   const todayStr = new Date().toISOString().split('T')[0];
   const isPast = event.date < todayStr;
+  const isRsvpLocked = Boolean(event.rsvpLocked);
   const hasInvitationMedia = Boolean(event.invitationMedia?.url);
   const inlineMediaUrl = `${url}/api/public/event/${eventId}/invitation`;
   const downloadMediaUrl = `${url}/api/public/event/${eventId}/invitation?download=1`;
@@ -382,13 +409,30 @@ export default function PublicRSVPPage() {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setSubmitted(false)}
-            className="text-xs font-semibold text-[#03089a] hover:underline cursor-pointer"
-          >
-            Edit your response
-          </button>
+          {isRsvpLocked ? (
+            <p className="text-[11px] font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 inline-flex items-center gap-1.5">
+              <HiLockClosed size={13} className="shrink-0" />
+              <span>RSVPs have been locked by the host. Contact the organizer for any changes.</span>
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setSubmitted(false)}
+              className="text-xs font-semibold text-[#03089a] hover:underline cursor-pointer"
+            >
+              Edit your response
+            </button>
+          )}
+        </div>
+      ) : isRsvpLocked ? (
+        <div className="text-center py-8">
+          <div className="w-12 h-12 bg-amber-50 text-amber-700 border border-amber-200 rounded-full flex items-center justify-center mx-auto mb-3">
+            <HiLockClosed size={22} />
+          </div>
+          <h3 className="text-base font-bold text-zinc-900">RSVPs are currently locked</h3>
+          <p className="text-xs text-zinc-500 mt-1 max-w-xs mx-auto">
+            The host has closed new RSVP submissions and edits for this event. Please contact the organizer directly if needed.
+          </p>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -421,6 +465,11 @@ export default function PublicRSVPPage() {
                   setName('');
                   setEmail('');
                   setPhone('');
+                  try {
+                    window.localStorage.removeItem(`eventra_rsvp_guest_${eventId}`);
+                  } catch {
+                    // ignore storage errors
+                  }
                 }}
                 className="text-xs font-semibold text-[#03089a] hover:underline shrink-0 cursor-pointer"
               >

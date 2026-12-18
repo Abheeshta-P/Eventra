@@ -14,6 +14,7 @@ const eventSchema = new mongoose.Schema({
   participants: [Participant.schema],
   todos: [Todo.schema],
   completed: { type: Boolean, default: false },
+  rsvpLocked: { type: Boolean, default: false },
   creator: { type: mongoose.Schema.Types.ObjectId, ref: 'eventCreator', required: true },
   invitationMedia: {
     url: { type: String, default: null },

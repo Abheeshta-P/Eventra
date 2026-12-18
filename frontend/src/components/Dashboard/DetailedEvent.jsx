@@ -23,7 +23,9 @@ import {
   HiTrash,
   HiEye,
   HiDownload,
-  HiX
+  HiX,
+  HiLockClosed,
+  HiLockOpen
 } from 'react-icons/hi';
 
 function DetailedEventDisplayer({ event, isCreating = false, servicesAPI, isDisabled = false }) {
@@ -48,6 +50,8 @@ function DetailedEventDisplayer({ event, isCreating = false, servicesAPI, isDisa
   const [downloadingInvitation, setDownloadingInvitation] = useState(false);
   const [isDraggingInvitation, setIsDraggingInvitation] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [rsvpLocked, setRsvpLocked] = useState(Boolean(event?.rsvpLocked));
+  const [togglingRsvpLock, setTogglingRsvpLock] = useState(false);
   const invitationFileInputRef = useRef(null);
 
   useEffect(() => {
@@ -55,6 +59,10 @@ function DetailedEventDisplayer({ event, isCreating = false, servicesAPI, isDisa
       setInvitationMedia(event.invitationMedia);
     }
   }, [event?.invitationMedia]);
+
+  useEffect(() => {
+    setRsvpLocked(Boolean(event?.rsvpLocked));
+  }, [event?.rsvpLocked]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -83,6 +91,28 @@ function DetailedEventDisplayer({ event, isCreating = false, servicesAPI, isDisa
     if (!rsvpUrl) return;
     const msg = `You are invited to ${event.eventName}! Please view event details and RSVP here: ${rsvpUrl}`;
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+
+  const handleToggleRsvpLock = async () => {
+    if (!event?._id || isCompleted || togglingRsvpLock) return;
+    const nextLocked = !rsvpLocked;
+    setTogglingRsvpLock(true);
+    try {
+      const res = await eventCreatorService.toggleRsvpLock(event._id, nextLocked);
+      setRsvpLocked(Boolean(res?.rsvpLocked));
+      Swal.fire({
+        toast: true,
+        position: 'top-end',
+        icon: 'success',
+        title: res?.rsvpLocked ? 'RSVPs locked' : 'RSVPs unlocked',
+        showConfirmButton: false,
+        timer: 1800,
+      });
+    } catch (err) {
+      Swal.fire('Error', err.message || 'Could not update RSVP lock status.', 'error');
+    } finally {
+      setTogglingRsvpLock(false);
+    }
   };
 
   const servicesScrollRef = useRef(null);
@@ -750,24 +780,47 @@ const handleSave = async () => {
           {/* Guest Invitation Link Card (Moved down) */}
           <div className="w-full max-w-3xl bg-zinc-100 border border-zinc-300 rounded-xl p-3.5 mb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
-                Guest Invitation Link
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
+                  Guest Invitation Link
+                </h2>
+                {!isCreating && !isCompleted && rsvpLocked && (
+                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.2 rounded-full">
+                    <HiLockClosed size={10} />
+                    <span>RSVPs Locked</span>
+                  </span>
+                )}
+              </div>
               <p className="text-[11px] text-zinc-500 mt-0.5">
-                Share this link with invitees to collect real-time attendance,
-                headcounts & dietary preferences.
+                {rsvpLocked && !isCompleted
+                  ? "RSVPs are locked. Guests can still view the invitation, but new submissions and edits are disabled."
+                  : "Share this link with invitees to collect real-time attendance, headcounts & dietary preferences."}
               </p>
             </div>
 
             {/* Actions - Text only, clean & minimal */}
             {!isCreating && event?._id ? (
-              <div className="flex items-center gap-1.5 w-full sm:w-auto shrink-0">
+              <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto shrink-0">
                 {isCompleted ? (
                   <span className="text-xs font-semibold text-zinc-500 bg-zinc-200 border border-zinc-300 px-3 py-1.5 rounded-lg cursor-not-allowed select-none">
                     RSVP Closed
                   </span>
                 ) : (
                   <>
+                    <button
+                      type="button"
+                      disabled={togglingRsvpLock}
+                      onClick={handleToggleRsvpLock}
+                      className={`inline-flex items-center justify-center gap-1 font-semibold text-xs px-2.5 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-50 ${
+                        rsvpLocked
+                          ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300"
+                          : "bg-zinc-200/80 hover:bg-zinc-200 text-zinc-800 border-zinc-300"
+                      }`}
+                      title={rsvpLocked ? "Allow guests to submit or edit RSVPs again" : "Lock RSVPs once catering/headcount is finalized"}
+                    >
+                      {rsvpLocked ? <HiLockOpen size={13} /> : <HiLockClosed size={13} />}
+                      <span>{rsvpLocked ? "Unlock RSVPs" : "Lock RSVPs"}</span>
+                    </button>
                     <button
                       type="button"
                       onClick={handleCopyLink}

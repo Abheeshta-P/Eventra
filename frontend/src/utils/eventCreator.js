@@ -337,5 +337,28 @@ const eventCreatorService = {
     link.remove();
     window.URL.revokeObjectURL(objectUrl);
   },
+  toggleRsvpLock: async (eventId, rsvpLocked) => {
+    try {
+      const response = await fetch(`${url}/api/eventCreator/event/${eventId}/rsvp-lock`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders(),
+        },
+        credentials: 'include',
+        body: JSON.stringify({ rsvpLocked }),
+      });
+
+      if (response.ok) {
+        return await response.json();
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to update RSVP lock status');
+      }
+    } catch (error) {
+      console.error('Error toggling RSVP lock:', error);
+      throw error;
+    }
+  },
 }
 export default eventCreatorService;
