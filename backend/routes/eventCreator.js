@@ -10,14 +10,21 @@ import {
   handleTodoParticipantsUpdate,
   handleUpdateServiceStatusByCreator,
   handleGetCreatorPendingRequests,
-  handleSendEventInvites
+  handleSendEventInvites,
+  handleUploadInvitationMedia,
+  handleDeleteInvitationMedia
 } from '../controller/eventCreator.js';
+import { uploadInvitation } from '../middleware/uploadInvitation.js';
 
 // pending delivery & payment requests for creator dashboard
 router.get('/pending-requests', handleGetCreatorPendingRequests);
 
 // send email invitations to event participants
 router.post('/event/:eventId/send-invites', handleSendEventInvites);
+
+// upload and delete custom invitation media (image/pdf)
+router.post('/event/:eventId/invitation-media', uploadInvitation.single('invitationFile'), handleUploadInvitationMedia);
+router.delete('/event/:eventId/invitation-media', handleDeleteInvitationMedia);
 
 // fetch all services from serviceCategory
 router.get('/categoryServices/:serviceCategory', handleGetCategoryServices);

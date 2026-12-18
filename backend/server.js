@@ -16,6 +16,7 @@ const port = process.env.PORT || 5000;
 app.use(cors({
   origin: ['http://localhost:3000','https://eventra-sass.vercel.app'],
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'], 
+  exposedHeaders: ['Content-Disposition'],
   credentials: true, 
 }));
 

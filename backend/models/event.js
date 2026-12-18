@@ -15,6 +15,14 @@ const eventSchema = new mongoose.Schema({
   todos: [Todo.schema],
   completed: { type: Boolean, default: false },
   creator: { type: mongoose.Schema.Types.ObjectId, ref: 'eventCreator', required: true },
+  invitationMedia: {
+    url: { type: String, default: null },
+    publicId: { type: String, default: null },
+    fileType: { type: String, enum: ['image', 'pdf', null], default: null },
+    originalName: { type: String, default: null },
+    size: { type: Number, default: 0 },
+    uploadedAt: { type: Date, default: null }
+  },
 }, { timestamps: true });
 
 // Middleware to auto-update `completed` based on the date
