@@ -4,6 +4,7 @@ import { companyEmail, pass } from '../conf.js';
 import Event from '../models/event.js';
 import { Parser } from 'json2csv';
 import { renderEmailTemplate, getTransporter, sendMail } from '../utils/mailer.js';
+import cloudinary from '../utils/cloudinary.js';
 
 export async function handleGetCategoryServices(req, res) {
   const { serviceCategory } = req.params;
@@ -409,11 +410,22 @@ export async function handleSendEventInvites(req, res) {
       }).toString();
       const personalRsvpUrl = `${frontendBase}/rsvp/${event._id}?${queryParams}`;
 
+      const mediaHtml = event.invitationMedia?.url && event.invitationMedia.fileType === 'image'
+        ? `<div style="text-align: center; margin-bottom: 16px;">
+             <img src="${event.invitationMedia.url}" alt="${event.eventName} Invitation" style="max-width: 100%; max-height: 320px; border-radius: 8px; border: 1px solid #e4e4e7; object-fit: contain;" />
+           </div>`
+        : event.invitationMedia?.url && event.invitationMedia.fileType === 'pdf'
+        ? `<div style="background-color: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 6px; padding: 8px 12px; margin-bottom: 14px; font-size: 11px; color: #166534;">
+             Official invitation document available on your RSVP page.
+           </div>`
+        : '';
+
       return renderEmailTemplate({
         preheader: 'Official Invitation',
         title: event.eventName,
         subtitle: `Hosted by <strong>${event.creator?.name || 'Your Host'}</strong>`,
         contentHtml: `
+          ${mediaHtml}
           <div style="background-color: #f4f4f5; padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 12px; color: #27272a; line-height: 1.6;">
             <p style="margin: 0;"><strong>Date:</strong> ${event.date}</p>
             <p style="margin: 4px 0 0 0;"><strong>Location:</strong> ${event.location}</p>
@@ -472,5 +484,144 @@ export async function handleSendEventInvites(req, res) {
     res.status(500).json({ error: 'Internal server error' });
   }
 }
+
+export async function handleUploadInvitationMedia(req, res) {
+  try {
+    const { eventId } = req.params;
+    if (!req.file) {
+      return res.status(400).json({ error: 'No invitation file provided.' });
+    }
+
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    if (event.creator.toString() !== req.user.id) {
+      return res.status(403).json({ error: 'Unauthorized to modify this event.' });
+    }
+
+    const isPdf = req.file.mimetype === 'application/pdf';
+    const fileType = isPdf ? 'pdf' : 'image';
+
+    // If an existing invitation is on Cloudinary, delete old asset
+    if (event.invitationMedia?.publicId) {
+      try {
+        await cloudinary.uploader.destroy(event.invitationMedia.publicId, {
+          resource_type: event.invitationMedia.fileType === 'pdf' ? 'raw' : 'image',
+          invalidate: true
+        });
+      } catch (destroyErr) {
+        console.warn('Could not delete old invitation asset:', destroyErr.message);
+      }
+    }
+
+    // Upload to Cloudinary using upload_stream
+    const uploadResult = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: 'eventra/invitations',
+          resource_type: isPdf ? 'raw' : 'image',
+          public_id: isPdf ? `invite_${eventId}_${Date.now()}.pdf` : `invite_${eventId}_${Date.now()}`
+        },
+        (error, result) => {
+          if (error) return reject(error);
+          resolve(result);
+        }
+      );
+      uploadStream.end(req.file.buffer);
+    });
+
+    event.invitationMedia = {
+      url: uploadResult.secure_url || uploadResult.url,
+      publicId: uploadResult.public_id,
+      fileType,
+      originalName: req.file.originalname,
+      size: req.file.size,
+      uploadedAt: new Date()
+    };
+
+    await event.save();
+
+    res.status(200).json({
+      message: 'Invitation uploaded successfully.',
+      invitationMedia: event.invitationMedia
+    });
+  } catch (error) {
+    console.error('Error uploading invitation media:', error);
+    res.status(500).json({ error: error.message || 'Internal server error while uploading invitation.' });
+  }
+}
+
+export async function handleDeleteInvitationMedia(req, res) {
+  try {
+    const { eventId } = req.params;
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    if (event.creator.toString() !== req.user.id) {
+      return res.status(403).json({ error: 'Unauthorized to modify this event.' });
+    }
+
+    if (event.invitationMedia?.publicId) {
+      try {
+        await cloudinary.uploader.destroy(event.invitationMedia.publicId, {
+          resource_type: event.invitationMedia.fileType === 'pdf' ? 'raw' : 'image',
+          invalidate: true
+        });
+      } catch (destroyErr) {
+        console.warn('Could not delete invitation asset from Cloudinary:', destroyErr.message);
+      }
+    }
+
+    event.invitationMedia = null;
+    await event.save();
+
+    res.status(200).json({
+      message: 'Invitation removed successfully.',
+      invitationMedia: null
+    });
+  } catch (error) {
+    console.error('Error removing invitation media:', error);
+    res.status(500).json({ error: 'Internal server error while deleting invitation.' });
+  }
+}
+
+export async function handleToggleRsvpLock(req, res) {
+  try {
+    const { eventId } = req.params;
+    const event = await Event.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ error: 'Event not found.' });
+    }
+
+    if (event.creator.toString() !== req.user.id) {
+      return res.status(403).json({ error: 'Unauthorized to modify this event.' });
+    }
+
+    const today = new Date().toISOString().split('T')[0];
+    if (event.completed || (event.date && today > event.date)) {
+      return res.status(400).json({ error: 'Event has already concluded.' });
+    }
+
+    const nextLocked = typeof req.body?.rsvpLocked === 'boolean'
+      ? req.body.rsvpLocked
+      : !event.rsvpLocked;
+
+    event.rsvpLocked = nextLocked;
+    await event.save();
+
+    res.status(200).json({
+      message: nextLocked ? 'RSVPs locked successfully.' : 'RSVPs unlocked successfully.',
+      rsvpLocked: event.rsvpLocked
+    });
+  } catch (error) {
+    console.error('Error toggling RSVP lock:', error);
+    res.status(500).json({ error: 'Internal server error while updating RSVP lock.' });
+  }
+}
+
 
 

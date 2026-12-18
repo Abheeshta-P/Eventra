@@ -255,5 +255,110 @@ const eventCreatorService = {
       return { error: 'Network error while sending invitations' };
     }
   },
+  uploadInvitationMedia: async (eventId, file) => {
+    try {
+      const formData = new FormData();
+      formData.append('invitationFile', file);
+
+      const response = await fetch(`${url}/api/eventCreator/event/${eventId}/invitation-media`, {
+        method: 'POST',
+        headers: {
+          ...getAuthHeaders(),
+        },
+        credentials: 'include',
+        body: formData,
+      });
+
+      if (response.ok) {
+        return await response.json();
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to upload invitation file');
+      }
+    } catch (error) {
+      console.error('Error uploading invitation file:', error);
+      throw error;
+    }
+  },
+  deleteInvitationMedia: async (eventId) => {
+    try {
+      const response = await fetch(`${url}/api/eventCreator/event/${eventId}/invitation-media`, {
+        method: 'DELETE',
+        headers: {
+          ...getAuthHeaders(),
+        },
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        return await response.json();
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to delete invitation file');
+      }
+    } catch (error) {
+      console.error('Error deleting invitation file:', error);
+      throw error;
+    }
+  },
+  downloadInvitationFile: async (downloadUrl, fallbackFileName = 'Invitation') => {
+    const response = await fetch(downloadUrl, { credentials: 'omit' });
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => null);
+      throw new Error(errorData?.error || 'Unable to download invitation file right now.');
+    }
+
+    const blob = await response.blob();
+    let filename = fallbackFileName;
+
+    const disposition = response.headers.get('content-disposition') || '';
+    const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+    const asciiMatch = disposition.match(/filename="([^"]+)"/i);
+    if (utf8Match?.[1]) {
+      filename = decodeURIComponent(utf8Match[1]);
+    } else if (asciiMatch?.[1]) {
+      filename = asciiMatch[1];
+    }
+
+    if (!/\.[a-z0-9]{2,5}$/i.test(filename)) {
+      const ct = (response.headers.get('content-type') || '').toLowerCase();
+      if (ct.includes('pdf')) filename += '.pdf';
+      else if (ct.includes('jpeg') || ct.includes('jpg')) filename += '.jpg';
+      else if (ct.includes('webp')) filename += '.webp';
+      else if (ct.includes('png')) filename += '.png';
+    }
+
+    const objectUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(objectUrl);
+  },
+  toggleRsvpLock: async (eventId, rsvpLocked) => {
+    try {
+      const response = await fetch(`${url}/api/eventCreator/event/${eventId}/rsvp-lock`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders(),
+        },
+        credentials: 'include',
+        body: JSON.stringify({ rsvpLocked }),
+      });
+
+      if (response.ok) {
+        return await response.json();
+      } else {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to update RSVP lock status');
+      }
+    } catch (error) {
+      console.error('Error toggling RSVP lock:', error);
+      throw error;
+    }
+  },
 }
 export default eventCreatorService;

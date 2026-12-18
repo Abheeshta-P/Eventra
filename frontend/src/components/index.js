@@ -15,6 +15,7 @@ import ParticipantList from "./ParticipantsList.jsx";
 import TodoList from "./Todo/TodoList.jsx";
 import GalleryCard from "./GalleryCard.jsx";
 import EventsCard from "./EventsCard.jsx";
+import PdfViewer from "./PdfViewer.jsx";
 
 import HomePage from "./Home/HomePage.jsx";
 
@@ -45,5 +46,6 @@ export {
   ClientProvider,
   DashboardLayout,
   HeaderServiceProviderDashboard,
-  GalleryCard
+  GalleryCard,
+  PdfViewer
 };
