@@ -444,11 +444,11 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
       ) : (
         <div className="mb-3 bg-zinc-100 p-3.5 rounded-2xl border border-zinc-300 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-            <div className="inline-flex p-0.5 rounded-lg bg-zinc-200/80 border border-zinc-300/80">
+            <div className="flex flex-wrap sm:inline-flex w-full sm:w-auto p-0.5 rounded-lg bg-zinc-200/80 border border-zinc-300/80 gap-0.5">
               <button
                 type="button"
                 onClick={() => setEntryMode('single')}
-                className={`text-xs font-semibold px-3 py-1 rounded-md transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial text-center text-xs font-semibold px-2.5 sm:px-3 py-1 rounded-md transition cursor-pointer ${
                   entryMode === 'single'
                     ? 'bg-[#03089a] text-zinc-100 shadow-xs'
                     : 'text-zinc-600 hover:text-zinc-900'
@@ -459,7 +459,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
               <button
                 type="button"
                 onClick={() => setEntryMode('bulk')}
-                className={`text-xs font-semibold px-3 py-1 rounded-md transition cursor-pointer ${
+                className={`flex-1 sm:flex-initial text-center text-xs font-semibold px-2.5 sm:px-3 py-1 rounded-md transition cursor-pointer ${
                   entryMode === 'bulk'
                     ? 'bg-[#03089a] text-zinc-100 shadow-xs'
                     : 'text-zinc-600 hover:text-zinc-900'
@@ -475,20 +475,20 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
           </div>
 
           {entryMode === 'single' ? (
-            <form onSubmit={handleAddSingle} className="flex flex-col sm:flex-row items-center gap-2 w-full">
+            <form onSubmit={handleAddSingle} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-[1fr_1fr_1fr_auto] gap-2 w-full">
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="border border-zinc-300 rounded-xl px-3 py-2 text-xs flex-grow focus:outline-none focus:border-[#03089a] w-full sm:w-auto bg-zinc-50 text-zinc-900"
+                className="min-w-0 w-full border border-zinc-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#03089a] bg-zinc-50 text-zinc-900"
                 placeholder="Full Name *"
               />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="border border-zinc-300 rounded-xl px-3 py-2 text-xs flex-grow focus:outline-none focus:border-[#03089a] w-full sm:w-auto bg-zinc-50 text-zinc-900"
+                className="min-w-0 w-full border border-zinc-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#03089a] bg-zinc-50 text-zinc-900"
                 placeholder="Email (for auto-invite)"
               />
               <input
@@ -498,12 +498,12 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
                   const val = e.target.value;
                   if (/^\d*$/.test(val)) setPhone(val);
                 }}
-                className="border border-zinc-300 rounded-xl px-3 py-2 text-xs flex-grow focus:outline-none focus:border-[#03089a] w-full sm:w-auto bg-zinc-50 text-zinc-900"
+                className="min-w-0 w-full border border-zinc-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#03089a] bg-zinc-50 text-zinc-900"
                 placeholder="Phone (optional)"
               />
               <button
                 type="submit"
-                className="px-4 py-2 bg-[#03089a] hover:bg-[#020677] text-zinc-100 rounded-xl text-xs font-semibold transition-all w-full sm:w-auto shrink-0 cursor-pointer shadow-none"
+                className="px-4 py-2 bg-[#03089a] hover:bg-[#020677] text-zinc-100 rounded-xl text-xs font-semibold transition-all w-full md:w-auto whitespace-nowrap cursor-pointer shadow-none"
               >
                 Add Invitee
               </button>

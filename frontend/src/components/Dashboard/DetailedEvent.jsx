@@ -24,8 +24,7 @@ import {
   HiEye,
   HiDownload,
   HiX,
-  HiLockClosed,
-  HiLockOpen
+  HiLockClosed
 } from 'react-icons/hi';
 
 function DetailedEventDisplayer({ event, isCreating = false, servicesAPI, isDisabled = false }) {
@@ -352,50 +351,52 @@ const handleSave = async () => {
                 </div>
               </div>
             </div>
-            {/* RSVP Attendance Metric Badges - Minimal, subtle */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5 border-t border-zinc-200">
-              <div className="bg-zinc-100/90 border border-zinc-300 rounded-lg p-2 text-center">
-                <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wide block">
-                  Guest List
-                </span>
-                <span className="text-sm font-bold text-zinc-900 block">
-                  {totalOnList}
-                </span>
-                {sentInvitesCount > 0 ? (
-                  <span className="text-[9px] text-emerald-700 font-semibold block">
-                    {sentInvitesCount} invited
+            {/* RSVP Attendance Metric Badges (Only shown after event creation) */}
+            {!isCreating && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2.5 border-t border-zinc-200">
+                <div className="bg-zinc-100/90 border border-zinc-300 rounded-lg p-2 text-center">
+                  <span className="text-[9px] font-semibold text-zinc-500 uppercase tracking-wide block">
+                    Guest List
                   </span>
-                ) : (
-                  <span className="text-[9px] text-zinc-400 block">
-                    0 invited
+                  <span className="text-sm font-bold text-zinc-900 block">
+                    {totalOnList}
                   </span>
-                )}
+                  {sentInvitesCount > 0 ? (
+                    <span className="text-[9px] text-emerald-700 font-semibold block">
+                      {sentInvitesCount} invited
+                    </span>
+                  ) : (
+                    <span className="text-[9px] text-zinc-400 block">
+                      0 invited
+                    </span>
+                  )}
+                </div>
+                <div className="bg-zinc-100/90 border border-zinc-300 rounded-lg p-2 text-center">
+                  <span className="text-[9px] font-semibold text-emerald-800 uppercase tracking-wide block">
+                    Attending
+                  </span>
+                  <span className="text-sm font-bold text-emerald-700">
+                    {totalHeadcount} ({attendingGuests.length})
+                  </span>
+                </div>
+                <div className="bg-zinc-100/90 border border-zinc-300 rounded-lg p-2 text-center">
+                  <span className="text-[9px] font-semibold text-red-800 uppercase tracking-wide block">
+                    Declined
+                  </span>
+                  <span className="text-sm font-bold text-red-700">
+                    {declinedCount}
+                  </span>
+                </div>
+                <div className="bg-zinc-100/90 border border-zinc-300 rounded-lg p-2 text-center">
+                  <span className="text-[9px] font-semibold text-amber-800 uppercase tracking-wide block">
+                    Pending
+                  </span>
+                  <span className="text-sm font-bold text-amber-700">
+                    {pendingCount}
+                  </span>
+                </div>
               </div>
-              <div className="bg-zinc-100/90 border border-zinc-300 rounded-lg p-2 text-center">
-                <span className="text-[9px] font-semibold text-emerald-800 uppercase tracking-wide block">
-                  Attending
-                </span>
-                <span className="text-sm font-bold text-emerald-700">
-                  {totalHeadcount} ({attendingGuests.length})
-                </span>
-              </div>
-              <div className="bg-zinc-100/90 border border-zinc-300 rounded-lg p-2 text-center">
-                <span className="text-[9px] font-semibold text-red-800 uppercase tracking-wide block">
-                  Declined
-                </span>
-                <span className="text-sm font-bold text-red-700">
-                  {declinedCount}
-                </span>
-              </div>
-              <div className="bg-zinc-100/90 border border-zinc-300 rounded-lg p-2 text-center">
-                <span className="text-[9px] font-semibold text-amber-800 uppercase tracking-wide block">
-                  Pending
-                </span>
-                <span className="text-sm font-bold text-amber-700">
-                  {pendingCount}
-                </span>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Right: Booked Services Compact Horizontal Scroller */}
@@ -541,318 +542,377 @@ const handleSave = async () => {
 
         {/* Guest Invites & RSVPs Section */}
         <div className="w-full flex flex-col items-center">
-          {/* Digital Invitation Card & Poster Card */}
-          <div className="w-full max-w-3xl bg-zinc-100 border border-zinc-300 rounded-2xl p-4 mb-3 shadow-xs">
-            <div className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${!isCreating ? 'mb-3' : ''}`}>
-              <div>
-                <div className="flex items-center gap-2">
+          {isCreating || !event?._id ? (
+            /* Combined Pre-Creation Feature Summary Banner */
+            <div className="w-full max-w-3xl bg-zinc-100 border border-zinc-300 rounded-2xl p-4 mb-3 flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
-                    Digital Invitation & Poster
+                    Digital Invitation &amp; Guest RSVP
                   </h2>
-                  {invitationMedia?.url && (
-                    <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.2 rounded-full flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block"></span>
-                      Live on RSVP Page
-                    </span>
-                  )}
+                  <span className="text-[10px] font-semibold text-zinc-600 bg-zinc-200 border border-zinc-300 px-2 py-0.2 rounded-full">
+                    Enabled after event creation
+                  </span>
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-0.5">
-                  Upload your customized invitation card or flyer (PNG, JPG,
-                  WEBP, or PDF). It will be showcased to guests on their RSVP
-                  page.
+                <p className="text-[11px] text-zinc-500 mt-1 leading-relaxed">
+                  Once submitted, upload your customized invitation card or
+                  flyer (PNG, JPG, WEBP, or PDF) and share your guest RSVP link
+                  to collect real-time attendance, headcounts &amp; dietary
+                  preferences.
                 </p>
               </div>
 
-              {/* Action buttons on header */}
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                {!isCompleted && (
-                  <button
-                    type="button"
-                    onClick={designInCanva}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-800 bg-zinc-200/80 hover:bg-zinc-200 border border-zinc-300 px-3 py-1.5 rounded-lg transition cursor-pointer"
-                    title="Open Canva templates for this event type"
-                  >
-                    <span>
-                      <img src="/canva.png" alt="canva" className="w-4" />
-                    </span>
-                    <span>Design in Canva</span>
-                  </button>
-                )}
-
-                {(isCreating || !event?._id) && (
-                  <span className="text-xs text-zinc-500 italic">
-                    Upload enabled after event creation
-                  </span>
-                )}
-
-                {!isCreating && event?._id && !isCompleted && (
-                  <input
-                    type="file"
-                    ref={invitationFileInputRef}
-                    onChange={handleInvitationFileSelect}
-                    accept="image/png,image/jpeg,image/webp,image/jpg,application/pdf"
-                    className="hidden"
-                  />
-                )}
-              </div>
+              <button
+                type="button"
+                onClick={designInCanva}
+                className="inline-flex items-center justify-center text-xs font-semibold text-zinc-800 bg-zinc-200/80 hover:bg-zinc-200 border border-zinc-300 p-1.5 md:px-3 md:py-1.5 rounded-lg transition cursor-pointer shrink-0"
+                title="Design in Canva"
+                aria-label="Design in Canva"
+              >
+                <img src="/canva.png" alt="Canva" className="w-4 h-4 md:mr-2" />
+                <span className="hidden md:inline">Design in Canva</span>
+              </button>
             </div>
-
-            {/* Invitation Media State Display (Only shown after event creation) */}
-            {!isCreating && event?._id && (
-              invitationMedia?.url ? (
-                <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    {invitationMedia.fileType === "pdf" ? (
-                      <div className="w-16 h-16 rounded-lg bg-red-50 border border-red-200 text-red-700 flex flex-col items-center justify-center shrink-0">
-                        <HiDocumentText size={24} />
-                        <span className="text-[9px] font-bold uppercase tracking-wider mt-0.5">
-                          PDF
+          ) : (
+            <>
+              {/* Digital Invitation Card & Poster Card */}
+              <div className="w-full max-w-3xl bg-zinc-100 border border-zinc-300 rounded-2xl p-4 mb-3 shadow-xs">
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
+                        Digital Invitation &amp; Poster
+                      </h2>
+                      {invitationMedia?.url && (
+                        <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.2 rounded-full flex items-center gap-1">
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block"></span>
+                          Live
                         </span>
-                      </div>
-                    ) : (
-                      <div
-                        onClick={() => setPreviewModalOpen(true)}
-                        className="relative w-16 h-16 rounded-lg overflow-hidden border border-zinc-300 bg-zinc-200 shrink-0 cursor-pointer group"
-                        title="Click to view full image"
-                      >
-                        <img
-                          src={invitationMedia.url}
-                          alt="Invitation Preview"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                        />
-                        <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
-                          <HiEye size={16} />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="min-w-0">
-                      <p
-                        className="font-bold text-xs text-zinc-900 truncate"
-                        title={
-                          invitationMedia.originalName || "Custom Invitation"
-                        }
-                      >
-                        {invitationMedia.originalName || "Custom Invitation"}
-                      </p>
-                      <div className="flex items-center gap-2 text-[10px] text-zinc-500 mt-0.5">
-                        <span className="uppercase font-semibold">
-                          {invitationMedia.fileType || "Media"}
-                        </span>
-                        {invitationMedia.size > 0 && (
-                          <span>
-                            • {(invitationMedia.size / (1024 * 1024)).toFixed(2)}{" "}
-                            MB
-                          </span>
-                        )}
-                        {invitationMedia.uploadedAt && (
-                          <span>
-                            • Uploaded{" "}
-                            {new Date(
-                              invitationMedia.uploadedAt,
-                            ).toLocaleDateString()}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-zinc-600 mt-1">
-                        Displayed on the guest RSVP landing page with interactive
-                        viewing and download.
-                      </p>
+                      )}
                     </div>
+                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                      Upload your customized invitation card or flyer (PNG, JPG,
+                      WEBP, or PDF). It will be showcased to guests on their
+                      RSVP page.
+                    </p>
                   </div>
 
-                  {/* Media Actions */}
-                  <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-200">
-                    {invitationMedia.fileType === "image" ? (
-                      <button
-                        type="button"
-                        onClick={() => setPreviewModalOpen(true)}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-700 hover:text-zinc-900 bg-zinc-200/80 hover:bg-zinc-200 px-2.5 py-1.5 rounded-lg border border-zinc-300 transition cursor-pointer"
-                      >
-                        <HiEye size={13} />
-                        <span>Preview</span>
-                      </button>
-                    ) : (
-                      <a
-                        href={`${url}/api/public/event/${event._id}/invitation`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-700 hover:text-zinc-900 bg-zinc-200/80 hover:bg-zinc-200 px-2.5 py-1.5 rounded-lg border border-zinc-300 transition cursor-pointer"
-                      >
-                        <HiExternalLink size={13} />
-                        <span>Open PDF</span>
-                      </a>
-                    )}
-
-                    <button
-                      type="button"
-                      disabled={downloadingInvitation}
-                      onClick={async () => {
-                        setDownloadingInvitation(true);
-                        try {
-                          await eventCreatorService.downloadInvitationFile(
-                            `${url}/api/public/event/${event._id}/invitation?download=1`,
-                            `${event.eventName || 'Invitation'}${event.date ? ` - ${event.date}` : ''}`
-                          );
-                        } catch (err) {
-                          Swal.fire('Download Failed', err.message || 'Unable to retrieve invitation file from storage.', 'error');
-                        } finally {
-                          setDownloadingInvitation(false);
-                        }
-                      }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-700 hover:text-zinc-900 bg-zinc-200/80 hover:bg-zinc-200 px-2.5 py-1.5 rounded-lg border border-zinc-300 transition cursor-pointer disabled:opacity-50"
-                      title="Download file"
-                    >
-                      <HiDownload size={13} />
-                      <span>{downloadingInvitation ? 'Downloading...' : 'Download'}</span>
-                    </button>
-
+                  {/* Single Canva action button (logo on small screens, text on md+) */}
+                  <div className="shrink-0">
                     {!isCompleted && (
                       <>
                         <button
                           type="button"
-                          disabled={uploadingInvitation || deletingInvitation}
-                          onClick={() => invitationFileInputRef.current?.click()}
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-700 hover:text-zinc-900 bg-zinc-200/80 hover:bg-zinc-200 px-2.5 py-1.5 rounded-lg border border-zinc-300 transition cursor-pointer disabled:opacity-50"
-                          title="Replace invitation file"
+                          onClick={designInCanva}
+                          className="inline-flex items-center justify-center text-xs font-semibold text-zinc-800 bg-zinc-200/80 hover:bg-zinc-200 border border-zinc-300 p-1.5 md:px-3 md:py-1.5 rounded-lg transition cursor-pointer"
+                          title="Design in Canva"
+                          aria-label="Design in Canva"
                         >
-                          <HiUpload size={13} />
-                          <span>{uploadingInvitation ? "Replacing..." : "Replace"}</span>
+                          <img
+                            src="/canva.png"
+                            alt="Canva"
+                            className="w-4 h-4 md:mr-2"
+                          />
+                          <span className="hidden md:inline">
+                            Design in Canva
+                          </span>
                         </button>
-                        <button
-                          type="button"
-                          disabled={uploadingInvitation || deletingInvitation}
-                          onClick={handleDeleteInvitation}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 transition cursor-pointer disabled:opacity-50"
-                          title={deletingInvitation ? "Removing..." : "Remove invitation"}
-                        >
-                          <HiTrash size={16} />
-                        </button>
+                        <input
+                          type="file"
+                          ref={invitationFileInputRef}
+                          onChange={handleInvitationFileSelect}
+                          accept="image/png,image/jpeg,image/webp,image/jpg,application/pdf"
+                          className="hidden"
+                        />
                       </>
                     )}
                   </div>
                 </div>
-              ) : isCompleted ? (
-                <div className="border border-zinc-200 rounded-xl p-4 text-center bg-zinc-50 text-xs text-zinc-500">
-                  No invitation design was uploaded for this completed event.
-                </div>
-              ) : (
-                /* Dropzone / Upload Placeholder (Click or Drag & Drop) */
-                <div
-                  onClick={() => !uploadingInvitation && invitationFileInputRef.current?.click()}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (!uploadingInvitation) setIsDraggingInvitation(true);
-                  }}
-                  onDragLeave={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsDraggingInvitation(false);
-                  }}
-                  onDrop={handleInvitationDrop}
-                  className={`border-2 border-dashed rounded-xl p-5 text-center transition-all ${
-                    isDraggingInvitation
-                      ? "border-[#03089a] bg-[#03089a]/5"
-                      : "border-zinc-300 bg-zinc-50 hover:border-[#03089a] hover:bg-zinc-200/40"
-                  } ${uploadingInvitation ? "opacity-60 cursor-wait" : "cursor-pointer"}`}
-                >
-                  <div className="flex flex-col items-center justify-center gap-1.5 pointer-events-none">
-                    <div className="w-10 h-10 rounded-full bg-zinc-200 text-[#03089a] flex items-center justify-center">
-                      <HiUpload size={20} />
+
+                {/* Invitation Media State Display */}
+                {invitationMedia?.url ? (
+                  <div className="bg-zinc-50 border border-zinc-200 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      {invitationMedia.fileType === "pdf" ? (
+                        <div className="w-16 h-16 rounded-lg bg-red-50 border border-red-200 text-red-700 flex flex-col items-center justify-center shrink-0">
+                          <HiDocumentText size={24} />
+                          <span className="text-[9px] font-bold uppercase tracking-wider mt-0.5">
+                            PDF
+                          </span>
+                        </div>
+                      ) : (
+                        <div
+                          onClick={() => setPreviewModalOpen(true)}
+                          className="relative w-16 h-16 rounded-lg overflow-hidden border border-zinc-300 bg-zinc-200 shrink-0 cursor-pointer group"
+                          title="Click to view full image"
+                        >
+                          <img
+                            src={invitationMedia.url}
+                            alt="Invitation Preview"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                          <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white transition-opacity">
+                            <HiEye size={16} />
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="min-w-0">
+                        <p
+                          className="font-bold text-xs text-zinc-900 truncate"
+                          title={
+                            invitationMedia.originalName || "Custom Invitation"
+                          }
+                        >
+                          {invitationMedia.originalName || "Custom Invitation"}
+                        </p>
+                        <div className="flex items-center gap-2 text-[10px] text-zinc-500 mt-0.5">
+                          <span className="uppercase font-semibold">
+                            {invitationMedia.fileType || "Media"}
+                          </span>
+                          {invitationMedia.size > 0 && (
+                            <span>
+                              •{" "}
+                              {(invitationMedia.size / (1024 * 1024)).toFixed(
+                                2,
+                              )}{" "}
+                              MB
+                            </span>
+                          )}
+                          {invitationMedia.uploadedAt && (
+                            <span>
+                              • Uploaded{" "}
+                              {new Date(
+                                invitationMedia.uploadedAt,
+                              ).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-zinc-600 mt-1">
+                          Displayed on the guest RSVP landing page with
+                          interactive viewing and download.
+                        </p>
+                      </div>
                     </div>
-                    <p className="text-xs font-bold text-zinc-900">
-                      {uploadingInvitation
-                        ? "Uploading invitation..."
-                        : isDraggingInvitation
-                          ? "Drop your invitation file here"
-                          : "Click or drag & drop your invitation flyer or document"}
-                    </p>
-                    <p className="text-[11px] text-zinc-500">
-                      Supports PNG, JPG, WEBP, or PDF files up to 10MB
-                    </p>
+
+                    {/* Media Actions */}
+                    <div className="flex flex-wrap items-center gap-1 w-full sm:w-auto justify-end shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-200">
+                      {!isCompleted && (
+                        <button
+                          type="button"
+                          disabled={uploadingInvitation || deletingInvitation}
+                          onClick={() =>
+                            invitationFileInputRef.current?.click()
+                          }
+                          className={`p-1.5 rounded-lg text-zinc-500 hover:text-[#03089a] hover:bg-zinc-200/70 border border-transparent hover:border-zinc-300 transition cursor-pointer disabled:opacity-50 ${
+                            uploadingInvitation ? "animate-pulse" : ""
+                          }`}
+                          title={
+                            uploadingInvitation
+                              ? "Replacing invitation..."
+                              : "Replace invitation file"
+                          }
+                          aria-label="Replace invitation file"
+                        >
+                          <HiUpload size={16} />
+                        </button>
+                      )}
+
+                      {invitationMedia.fileType === "image" ? (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewModalOpen(true)}
+                          className="p-1.5 rounded-lg text-zinc-500 hover:text-[#03089a] hover:bg-zinc-200/70 border border-transparent hover:border-zinc-300 transition cursor-pointer"
+                          title="Preview invitation"
+                          aria-label="Preview invitation"
+                        >
+                          <HiEye size={16} />
+                        </button>
+                      ) : (
+                        <a
+                          href={`${url}/api/public/event/${event._id}/invitation`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="p-1.5 rounded-lg text-zinc-500 hover:text-[#03089a] hover:bg-zinc-200/70 border border-transparent hover:border-zinc-300 transition cursor-pointer"
+                          title="Open PDF in new tab"
+                          aria-label="Open PDF in new tab"
+                        >
+                          <HiExternalLink size={16} />
+                        </a>
+                      )}
+
+                      <button
+                        type="button"
+                        disabled={downloadingInvitation}
+                        onClick={async () => {
+                          setDownloadingInvitation(true);
+                          try {
+                            await eventCreatorService.downloadInvitationFile(
+                              `${url}/api/public/event/${event._id}/invitation?download=1`,
+                              `${event.eventName || "Invitation"}${event.date ? ` - ${event.date}` : ""}`,
+                            );
+                          } catch (err) {
+                            Swal.fire(
+                              "Download Failed",
+                              err.message ||
+                                "Unable to retrieve invitation file from storage.",
+                              "error",
+                            );
+                          } finally {
+                            setDownloadingInvitation(false);
+                          }
+                        }}
+                        className="p-1.5 rounded-lg text-zinc-500 hover:text-[#03089a] hover:bg-zinc-200/70 border border-transparent hover:border-zinc-300 transition cursor-pointer disabled:opacity-50"
+                        title={
+                          downloadingInvitation
+                            ? "Downloading..."
+                            : "Download file"
+                        }
+                        aria-label="Download file"
+                      >
+                        <HiDownload size={16} />
+                      </button>
+
+                      {!isCompleted && (
+                        <button
+                          type="button"
+                          disabled={uploadingInvitation || deletingInvitation}
+                          onClick={handleDeleteInvitation}
+                          className="p-1.5 rounded-lg text-zinc-500 hover:text-red-700 hover:bg-red-50 border border-transparent hover:border-red-200 transition cursor-pointer disabled:opacity-50"
+                          title={
+                            deletingInvitation
+                              ? "Removing..."
+                              : "Remove invitation"
+                          }
+                          aria-label="Remove invitation"
+                        >
+                          <HiTrash size={16} />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )
-            )}
-          </div>
-
-          {/* Guest Invitation Link Card (Moved down) */}
-          <div className="w-full max-w-3xl bg-zinc-100 border border-zinc-300 rounded-xl p-3.5 mb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
-                  Guest Invitation Link
-                </h2>
-                {!isCreating && !isCompleted && rsvpLocked && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.2 rounded-full">
-                    <HiLockClosed size={10} />
-                    <span>RSVPs Locked</span>
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] text-zinc-500 mt-0.5">
-                {rsvpLocked && !isCompleted
-                  ? "RSVPs are locked. Guests can still view the invitation, but new submissions and edits are disabled."
-                  : "Share this link with invitees to collect real-time attendance, headcounts & dietary preferences."}
-              </p>
-            </div>
-
-            {/* Actions - Text only, clean & minimal */}
-            {!isCreating && event?._id ? (
-              <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto shrink-0">
-                {isCompleted ? (
-                  <span className="text-xs font-semibold text-zinc-500 bg-zinc-200 border border-zinc-300 px-3 py-1.5 rounded-lg cursor-not-allowed select-none">
-                    RSVP Closed
-                  </span>
+                ) : isCompleted ? (
+                  <div className="border border-zinc-200 rounded-xl p-4 text-center bg-zinc-50 text-xs text-zinc-500">
+                    No invitation design was uploaded for this completed event.
+                  </div>
                 ) : (
-                  <>
-                    <button
-                      type="button"
-                      disabled={togglingRsvpLock}
-                      onClick={handleToggleRsvpLock}
-                      className={`inline-flex items-center justify-center gap-1 font-semibold text-xs px-2.5 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-50 ${
-                        rsvpLocked
-                          ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300"
-                          : "bg-zinc-200/80 hover:bg-zinc-200 text-zinc-800 border-zinc-300"
-                      }`}
-                      title={rsvpLocked ? "Allow guests to submit or edit RSVPs again" : "Lock RSVPs once catering/headcount is finalized"}
-                    >
-                      {rsvpLocked ? <HiLockOpen size={13} /> : <HiLockClosed size={13} />}
-                      <span>{rsvpLocked ? "Unlock RSVPs" : "Lock RSVPs"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCopyLink}
-                      className="flex-1 sm:flex-none text-center bg-[#03089a] hover:bg-[#020677] text-zinc-100 font-semibold text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer"
-                    >
-                      {copied ? "Copied" : "Copy Link"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleWhatsAppShare}
-                      className="flex-1 sm:flex-none text-center bg-green-700 hover:bg-green-800 text-zinc-100 font-semibold text-xs px-3.5 py-1.5 rounded-lg transition cursor-pointer"
-                    >
-                      WhatsApp
-                    </button>
-                  </>
+                  /* Dropzone / Upload Placeholder (Click or Drag & Drop) */
+                  <div
+                    onClick={() =>
+                      !uploadingInvitation &&
+                      invitationFileInputRef.current?.click()
+                    }
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      if (!uploadingInvitation) setIsDraggingInvitation(true);
+                    }}
+                    onDragLeave={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setIsDraggingInvitation(false);
+                    }}
+                    onDrop={handleInvitationDrop}
+                    className={`border-2 border-dashed rounded-xl p-5 text-center transition-all ${
+                      isDraggingInvitation
+                        ? "border-[#03089a] bg-[#03089a]/5"
+                        : "border-zinc-300 bg-zinc-50 hover:border-[#03089a] hover:bg-zinc-200/40"
+                    } ${uploadingInvitation ? "opacity-60 cursor-wait" : "cursor-pointer"}`}
+                  >
+                    <div className="flex flex-col items-center justify-center gap-1.5 pointer-events-none">
+                      <div className="w-10 h-10 rounded-full bg-zinc-200 text-[#03089a] flex items-center justify-center">
+                        <HiUpload size={20} />
+                      </div>
+                      <p className="text-xs font-bold text-zinc-900">
+                        {uploadingInvitation
+                          ? "Uploading invitation..."
+                          : isDraggingInvitation
+                            ? "Drop your invitation file here"
+                            : "Click or drag & drop your invitation flyer or document"}
+                      </p>
+                      <p className="text-[11px] text-zinc-500">
+                        Supports PNG, JPG, WEBP, or PDF files up to 10MB
+                      </p>
+                    </div>
+                  </div>
                 )}
-                <a
-                  href={`/rsvp/${event._id}?preview=true`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-center text-xs text-zinc-700 hover:text-zinc-950 font-semibold px-2.5 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-200/80 transition shrink-0 cursor-pointer"
-                  title="Preview RSVP page (submissions disabled)"
-                >
-                  Preview
-                </a>
               </div>
-            ) : (
-              <span className="text-xs text-zinc-500 italic">
-                Link generated after event creation
-              </span>
-            )}
-          </div>
+
+              {/* Guest Invitation Link Card */}
+              <div className="w-full max-w-3xl bg-zinc-100 border border-zinc-300 rounded-xl p-3.5 mb-3 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
+                      Guest Invitation Link
+                    </h2>
+                    {!isCompleted && rsvpLocked && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.2 rounded-full">
+                        <HiLockClosed size={10} />
+                        <span>RSVPs Locked</span>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-zinc-500 mt-0.5">
+                    {rsvpLocked && !isCompleted
+                      ? "RSVPs are locked. Guests can still view the invitation, but new submissions and edits are disabled."
+                      : "Share this link with invitees to collect real-time attendance, headcounts & dietary preferences."}
+                  </p>
+                </div>
+
+                {/* Actions - Clean text-only buttons that wrap cleanly on smaller screens */}
+                <div className="flex flex-wrap items-center gap-1.5 w-full md:w-auto md:justify-end">
+                  {isCompleted ? (
+                    <span className="text-xs font-semibold text-zinc-500 bg-zinc-200 border border-zinc-300 px-3 py-1.5 rounded-lg cursor-not-allowed select-none">
+                      RSVP Closed
+                    </span>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        disabled={togglingRsvpLock}
+                        onClick={handleToggleRsvpLock}
+                        className={`font-semibold text-xs px-2.5 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-50 ${
+                          rsvpLocked
+                            ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300"
+                            : "bg-zinc-200/80 hover:bg-zinc-200 text-zinc-800 border-zinc-300"
+                        }`}
+                        title={
+                          rsvpLocked
+                            ? "Allow guests to submit or edit RSVPs again"
+                            : "Lock RSVPs once catering/headcount is finalized"
+                        }
+                      >
+                        {rsvpLocked ? "Unlock RSVPs" : "Lock RSVPs"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCopyLink}
+                        className="text-center bg-[#03089a] hover:bg-[#020677] text-zinc-100 font-semibold text-xs px-3 py-1.5 rounded-lg transition cursor-pointer"
+                      >
+                        {copied ? "Copied" : "Copy Link"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleWhatsAppShare}
+                        className="text-center bg-green-700 hover:bg-green-800 text-zinc-100 font-semibold text-xs px-3 py-1.5 rounded-lg transition cursor-pointer"
+                      >
+                        WhatsApp
+                      </button>
+                    </>
+                  )}
+                  <a
+                    href={`/rsvp/${event._id}?preview=true`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-center text-xs text-zinc-700 hover:text-zinc-950 font-semibold px-2.5 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-200/80 transition cursor-pointer"
+                    title="Preview RSVP page (submissions disabled)"
+                  >
+                    Preview
+                  </a>
+                </div>
+              </div>
+            </>
+          )}
 
           <ParticipantList
             eventId={isCreating ? null : event?._id}
