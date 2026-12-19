@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
+import Loading from "./Loading";
 
 function PdfViewer({
   src,
@@ -143,8 +144,8 @@ function PdfViewer({
   return (
     <div ref={containerRef} className="w-full relative">
       {loading && (
-        <div className={`${heightClassName} flex flex-col items-center justify-center bg-white rounded-xl border border-zinc-200 text-zinc-500 gap-2 animate-pulse`}>
-          <div className="w-16 h-2 bg-zinc-200 rounded-full"></div>
+        <div className={`${heightClassName} flex flex-col items-center justify-center bg-white rounded-xl border border-zinc-200 text-zinc-500 gap-2`}>
+          <Loading fullScreen={false} size={56} className="h-auto" />
           <span className="text-xs font-medium">Loading invitation PDF...</span>
         </div>
       )}

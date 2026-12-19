@@ -17,8 +17,9 @@ import {
   HiLockClosed
 } from 'react-icons/hi';
 import Link from 'next/link';
-import { Logo, PdfViewer } from '@/components';
+import { Logo, PdfViewer, Loading } from '@/components';
 import { eventCreatorService } from '@/utils';
+import { MAX_NAME_LENGTH } from '@/constants';
 
 export default function PublicRSVPPage() {
   const params = useParams();
@@ -181,27 +182,7 @@ export default function PublicRSVPPage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-zinc-100 py-10 px-4 flex flex-col items-center">
-        <div className="max-w-lg w-full">
-          <div className="flex justify-center mb-6">
-            <Logo />
-          </div>
-          <div className="bg-white rounded-3xl border border-zinc-200 shadow-xs overflow-hidden animate-pulse">
-            <div className="bg-[#03089a]/85 h-36 px-6 py-8" />
-            <div className="bg-zinc-50 px-6 py-4 border-b border-zinc-200 flex justify-between">
-              <div className="h-4 w-28 bg-zinc-200 rounded" />
-              <div className="h-4 w-28 bg-zinc-200 rounded" />
-            </div>
-            <div className="p-6 sm:p-8 space-y-4">
-              <div className="h-10 bg-zinc-100 rounded-xl" />
-              <div className="h-24 bg-zinc-100 rounded-xl" />
-              <div className="h-11 bg-zinc-200 rounded-xl" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+    return <Loading className="bg-zinc-100" />;
   }
 
   if (error || !event) {
@@ -379,8 +360,8 @@ export default function PublicRSVPPage() {
             <HiCheckCircle size={32} />
           </div>
           <h2 className="text-xl font-extrabold text-zinc-950 mb-1">You&apos;ve already responded</h2>
-          <p className="text-zinc-600 text-xs sm:text-sm max-w-sm mx-auto mb-5">
-            Thank you, <strong className="text-zinc-900">{name}</strong>. Your RSVP response has already been recorded for this event.
+          <p className="text-zinc-600 text-xs sm:text-sm max-w-sm mx-auto mb-5 break-words [overflow-wrap:anywhere]">
+            Thank you, <strong className="text-zinc-900 break-words [overflow-wrap:anywhere]">{name}</strong>. Your RSVP response has already been recorded for this event.
           </p>
 
           <div className="bg-zinc-50 rounded-2xl p-4 max-w-sm mx-auto border border-zinc-200 text-left text-xs mb-5">
@@ -438,20 +419,20 @@ export default function PublicRSVPPage() {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Identification Banner or Inputs */}
           {isIdentifiedGuest ? (
-            <div className="bg-zinc-50 border border-zinc-200/90 rounded-2xl p-3 sm:p-3.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+            <div className="bg-zinc-50 border border-zinc-200/90 rounded-2xl p-3 sm:p-3.5 flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#03089a]/10 text-[#03089a] font-black text-xs sm:text-sm flex items-center justify-center shrink-0">
                   {name ? name.charAt(0).toUpperCase() : 'G'}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs sm:text-sm font-bold text-zinc-900 truncate max-w-full">{name}</span>
+                  <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                    <span className="text-xs sm:text-sm font-bold text-zinc-900 break-words [overflow-wrap:anywhere] max-w-full">{name}</span>
                     <span className="text-[10px] font-bold text-emerald-800 bg-emerald-100 border border-emerald-300 px-1.5 py-0.2 rounded-md shrink-0 inline-flex items-center gap-1">
                       <HiCheckCircle size={12} className="text-emerald-700" />
                       <span>Verified Invitee</span>
                     </span>
                   </div>
-                  <p className="text-[11px] text-zinc-500 truncate mt-0.5">
+                  <p className="text-[11px] text-zinc-500 break-all mt-0.5">
                     {email}{email && phone ? ' • ' : ''}{phone}
                   </p>
                 </div>
@@ -482,15 +463,21 @@ export default function PublicRSVPPage() {
                 Enter your details to register your RSVP with the host.
               </p>
               <div>
-                <label className="block text-[11px] font-bold text-zinc-700 uppercase tracking-wide mb-1">
-                  Your Full Name <span className="text-red-600">*</span>
-                </label>
+                <div className="flex justify-between items-center mb-1">
+                  <label className="block text-[11px] font-bold text-zinc-700 uppercase tracking-wide">
+                    Your Full Name <span className="text-red-600">*</span>
+                  </label>
+                  <span className={`text-[10px] ${name.length >= MAX_NAME_LENGTH ? 'text-red-600 font-bold' : 'text-zinc-400'}`}>
+                    {name.length}/{MAX_NAME_LENGTH}
+                  </span>
+                </div>
                 <input
                   type="text"
                   required
+                  maxLength={MAX_NAME_LENGTH}
                   placeholder="e.g. Rahul Sharma"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => setName(e.target.value.slice(0, MAX_NAME_LENGTH))}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:border-[#03089a] text-xs font-medium text-zinc-900 bg-white"
                 />
               </div>
@@ -686,7 +673,7 @@ export default function PublicRSVPPage() {
             <h1 className="text-xl sm:text-3xl font-extrabold tracking-tight text-white mb-1.5 leading-snug break-words [overflow-wrap:anywhere]">
               {event.eventName}
             </h1>
-            <p className="text-zinc-300 text-xs sm:text-sm font-medium">
+            <p className="text-zinc-300 text-xs sm:text-sm font-medium break-words [overflow-wrap:anywhere]">
               Hosted by <strong className="text-white font-semibold">{event.creatorName}</strong>
             </p>
           </div>

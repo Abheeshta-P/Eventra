@@ -1,18 +1,20 @@
 import { sendMail, renderEmailTemplate } from '../utils/mailer.js';
 import { companyEmail } from '../conf.js';
+import { MAX_NAME_LENGTH } from '../constants/index.js';
 
 const handleContactUs = async (req, res) => {
   const { name, email, message } = req.body;
+  const cleanName = typeof name === 'string' ? name.trim().slice(0, MAX_NAME_LENGTH) : '';
 
   // Validate input
-  if (!name || !email || !message) {
+  if (!cleanName || !email || !message) {
     return res.status(400).json({ message: 'All fields are required' });
   }
 
   const html = renderEmailTemplate({
     preheader: 'New Inquiry',
     title: 'Contact Form Submission',
-    subtitle: `From: <strong>${name}</strong> (${email})`,
+    subtitle: `From: <strong>${cleanName}</strong> (${email})`,
     contentHtml: `
       <div style="background-color: #f4f4f5; padding: 14px 18px; border-radius: 8px; font-size: 13px; color: #27272a; line-height: 1.6; white-space: pre-wrap; word-break: break-word;">
         ${message}
@@ -22,8 +24,8 @@ const handleContactUs = async (req, res) => {
 
   const result = await sendMail({
     to: companyEmail,
-    subject: `Contact Form Submission from ${name}`,
-    text: `From ${name} (${email}):\n\n${message}`,
+    subject: `Contact Form Submission from ${cleanName}`,
+    text: `From ${cleanName} (${email}):\n\n${message}`,
     html
   });
 

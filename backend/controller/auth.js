@@ -4,10 +4,15 @@ import eventCreator from '../models/eventCreator.js';
 import serviceProvider from '../models/serviceProvider.js';
 import { secret } from '../conf.js';
 import Event from '../models/event.js';
+import { MAX_NAME_LENGTH, MAX_PROVIDER_NAME_LENGTH } from '../constants/index.js';
 
 export async function handleSignupEventCreator(req,res) {
     try {
       const { name, email, password } = req.body;
+      const cleanName = typeof name === 'string' ? name.trim().slice(0, MAX_NAME_LENGTH) : '';
+      if (!cleanName) {
+        return res.status(400).send({ error: 'Name is required' });
+      }
   
       const existingUser = await eventCreator.findOne({ email });
       if (existingUser) {
@@ -16,7 +21,7 @@ export async function handleSignupEventCreator(req,res) {
   
       const hashedPassword = await bcrypt.hash(password, 10);
   
-      const newUser = new eventCreator({ name, email, password: hashedPassword});
+      const newUser = new eventCreator({ name: cleanName, email, password: hashedPassword});
       await newUser.save();
       if(newUser) console.log("Registered")
       res.send({ message: 'User created successfully!' }); 
@@ -29,6 +34,10 @@ export async function handleSignupEventCreator(req,res) {
 export async function handleSignupServiceProvider(req, res) {
   try {
     const { name, email, phone, location, category, details, cost, password } = req.body;
+    const cleanName = typeof name === 'string' ? name.trim().slice(0, MAX_PROVIDER_NAME_LENGTH) : '';
+    if (!cleanName) {
+      return res.status(400).send({ error: 'Name is required' });
+    }
 
     const existingUserEmail = await serviceProvider.findOne({ email });
     const existingUserPhone = await serviceProvider.findOne({ phone });
@@ -41,7 +50,7 @@ export async function handleSignupServiceProvider(req, res) {
     const galleryImages = req.files.map((file) => file.path) || []; // File URLs returned by Cloudinary
 
     const newUser = new serviceProvider({
-      name,
+      name: cleanName,
       email,
       phone,
       location,

@@ -12,6 +12,7 @@ import {
   markInvitesSent
 } from '@/store/features/participantSlice';
 import { eventCreatorService } from '@/utils';
+import { MAX_NAME_LENGTH } from '@/constants';
 import { HiChatAlt2, HiTrash, HiSearch, HiX } from 'react-icons/hi';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -67,7 +68,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
 
   const handleAddSingle = (e) => {
     e.preventDefault();
-    const trimmedName = name.trim();
+    const trimmedName = name.trim().slice(0, MAX_NAME_LENGTH);
     const trimmedEmail = email.trim();
     const trimmedPhone = phone.trim();
 
@@ -155,7 +156,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
       const parts = line.split(/[,;\t|]+/).map(p => p.trim()).filter(Boolean);
       if (parts.length === 0) return;
 
-      const contactName = parts[0];
+      const contactName = parts[0].slice(0, MAX_NAME_LENGTH).trim();
       if (!contactName || contactName.length < 2) {
         invalidCount++;
         return;
@@ -479,8 +480,9 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
               <input
                 type="text"
                 required
+                maxLength={MAX_NAME_LENGTH}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => setName(e.target.value.slice(0, MAX_NAME_LENGTH))}
                 className="min-w-0 w-full border border-zinc-300 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-[#03089a] bg-zinc-50 text-zinc-900"
                 placeholder="Full Name *"
               />

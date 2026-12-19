@@ -7,7 +7,7 @@ import { authService } from '@/utils';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Swal from 'sweetalert2';
-import { serviceCategories } from '@/constants';
+import { serviceCategories, MAX_PROVIDER_NAME_LENGTH } from '@/constants';
 import { useDispatch, useSelector } from 'react-redux';
 import { login } from '@/store/features/authSlice';
 
@@ -180,8 +180,15 @@ const ServiceProviderSignup = () => {
           <Input
             label="Name"
             type="text"
+            maxLength={MAX_PROVIDER_NAME_LENGTH}
             placeholder = 'Enter your company name'
-            {...register('name', { required: 'Name is required' })}
+            {...register('name', {
+              required: 'Name is required',
+              maxLength: {
+                value: MAX_PROVIDER_NAME_LENGTH,
+                message: `Name cannot exceed ${MAX_PROVIDER_NAME_LENGTH} characters`,
+              },
+            })}
           />
           {errors.name && <p className="text-red-500 text-sm">{errors.name.message}</p>}
         </div>

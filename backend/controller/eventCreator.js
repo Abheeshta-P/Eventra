@@ -5,6 +5,16 @@ import Event from '../models/event.js';
 import { Parser } from 'json2csv';
 import { renderEmailTemplate, getTransporter, sendMail } from '../utils/mailer.js';
 import cloudinary from '../utils/cloudinary.js';
+import { MAX_EVENT_NAME_LENGTH, MAX_NAME_LENGTH } from '../constants/index.js';
+
+function sanitizeParticipantsList(participants = []) {
+  if (!Array.isArray(participants)) return [];
+  return participants.map((p) =>
+    p && typeof p.name === 'string'
+      ? { ...p, name: p.name.trim().slice(0, MAX_NAME_LENGTH) }
+      : p
+  );
+}
 
 export async function handleGetCategoryServices(req, res) {
   const { serviceCategory } = req.params;
@@ -99,14 +109,17 @@ export async function handleCreateEvent(req, res) {
       creatorEmail
     } = req.body; 
  
+    const cleanEventName = typeof eventName === 'string' ? eventName.trim().slice(0, MAX_EVENT_NAME_LENGTH) : '';
+    const cleanParticipants = sanitizeParticipantsList(participants);
+
     const creator = req.user.id;
     const newEvent = new Event({
-      eventName,
+      eventName: cleanEventName,
       location,
       date,
       eventType,
       services,
-      participants,
+      participants: cleanParticipants,
       todos: todos.length?todos:[],
       creator
     });
@@ -209,7 +222,7 @@ export async function handleTodoParticipantsUpdate(req, res)  {
 
   try {
     const updatePayload = {};
-    if (participants !== undefined) updatePayload.participants = participants;
+    if (participants !== undefined) updatePayload.participants = sanitizeParticipantsList(participants);
     if (todos !== undefined) updatePayload.todos = todos;
 
     const updatedEvent = await Event.findByIdAndUpdate(

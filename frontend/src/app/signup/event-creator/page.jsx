@@ -10,6 +10,7 @@ import { setEvents } from '@/store/features/eventsSlice';
 import Swal from 'sweetalert2';
 import { useRouter } from 'next/navigation';
 import { useSelector } from 'react-redux';
+import { MAX_NAME_LENGTH } from '@/constants';
 
 function Signup() {
   const { isLoggedIn } = useSelector(state => state.auth);
@@ -135,9 +136,14 @@ function Signup() {
           <Input
           label="Name: "
           placeholder="Enter your full name"
+          maxLength={MAX_NAME_LENGTH}
           required
           {...register("name", {
-              required: true,
+              required: 'Name is required',
+              maxLength: {
+                value: MAX_NAME_LENGTH,
+                message: `Name cannot exceed ${MAX_NAME_LENGTH} characters`,
+              },
           })}
           />
           {errors.name && <p className="text-red-500">{errors.name.message}</p>}

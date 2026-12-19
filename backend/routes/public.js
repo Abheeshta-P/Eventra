@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import Event from '../models/event.js';
+import { MAX_NAME_LENGTH } from '../constants/index.js';
 import cloudinary from '../utils/cloudinary.js';
 
 const router = express.Router();
@@ -281,7 +282,7 @@ router.post('/event/:id/rsvp', async (req, res) => {
       if (dietary) existing.dietary = dietary;
       if (note !== undefined) existing.note = cleanNote;
       if (matchedByGuestId) {
-        if (!existing.inviteSent && name.trim()) existing.name = name.trim().slice(0, 80);
+        if (!existing.inviteSent && name.trim()) existing.name = name.trim().slice(0, MAX_NAME_LENGTH);
         if (validEmail !== null) existing.email = validEmail;
         if (validPhone !== null) existing.phone = validPhone;
       } else {
@@ -293,7 +294,7 @@ router.post('/event/:id/rsvp', async (req, res) => {
       event.participants.push({
         id: Date.now().toString(),
         sno: event.participants.length + 1,
-        name: name.trim().slice(0, 80),
+        name: name.trim().slice(0, MAX_NAME_LENGTH),
         phone: validPhone || '',
         email: validEmail || '',
         completed: statusValue === 'attending',

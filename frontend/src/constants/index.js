@@ -63,3 +63,7 @@ export const eventCategoryImageSources = {
 }
 
 export const serviceCategories = ['Catering', 'Decorating', 'Photography', 'Venue', 'Music', 'Emcee', 'Makeup', 'Cakeshop','Purohit'];
+
+export const MAX_NAME_LENGTH = 50;
+export const MAX_PROVIDER_NAME_LENGTH = 60;
+export const MAX_EVENT_NAME_LENGTH = 80;

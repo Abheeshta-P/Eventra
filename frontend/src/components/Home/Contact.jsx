@@ -3,6 +3,7 @@ import React from 'react';
 import { Button, Container, Input } from '..';
 import { useForm } from 'react-hook-form';
 import { url } from '@/conf';
+import { MAX_NAME_LENGTH } from '@/constants';
 
 function ContactForm(){
   const {register,handleSubmit,formState:{errors},setValue} = useForm();
@@ -36,8 +37,12 @@ function ContactForm(){
     <h2 className="text-3xl md:text-4xl lg:text-5xl font-semibold text-center mb-8 text-[#03089a]">Contact Us</h2>      
     <section>
     <form onSubmit={handleSubmit(onSubmit)} className='flex flex-col items-center w-[300px] gap-4'>
-    <Input label = {'Name : '} placeholder = {'Enter your name'} required {...register('name',{
-        required : true
+    <Input label = {'Name : '} placeholder = {'Enter your name'} maxLength={MAX_NAME_LENGTH} required {...register('name',{
+        required : 'Name is required',
+        maxLength: {
+          value: MAX_NAME_LENGTH,
+          message: `Name cannot exceed ${MAX_NAME_LENGTH} characters`,
+        },
       })}/>
         {errors.name && (
             <p className="text-red-500 text-sm mt-1">{errors.name.message}</p>

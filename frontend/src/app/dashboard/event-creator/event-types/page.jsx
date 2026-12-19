@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDispatch, useSelector } from 'react-redux';
 import { setEventDetails } from '@/store/features/eventDetailsSlice';
+import { MAX_EVENT_NAME_LENGTH } from '@/constants';
 
 function EventTypes() {
   const EventDetails = useSelector((state) => state.eventDetails);
@@ -21,7 +22,8 @@ function EventTypes() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    if (!eventName || !location || !date || !eventType) {
+    const cleanEventName = eventName.trim().slice(0, MAX_EVENT_NAME_LENGTH);
+    if (!cleanEventName || !location || !date || !eventType) {
       setError('Please fill out all fields.');
       alert('Please fill out all fields.');
       return;
@@ -30,7 +32,7 @@ function EventTypes() {
      const formattedDate =typeof date === 'string' ? date.slice(0, 10) : new Date(date).toISOString().slice(0, 10);
      const isDuplicate = events?.some(
       (event) =>
-        event.eventName === eventName &&
+        event.eventName === cleanEventName &&
         event.location === location?.toLowerCase() &&
         event.date === formattedDate &&
         event.eventType === eventType
@@ -42,7 +44,7 @@ function EventTypes() {
       return;
     }
 
-    dispatch(setEventDetails({ eventName, location, date: formattedDate, eventType }));
+    dispatch(setEventDetails({ eventName: cleanEventName, location, date: formattedDate, eventType }));
     route.push(`/dashboard/event-creator/event-types/${eventType}/categories`);
   };
 
@@ -59,12 +61,18 @@ function EventTypes() {
           className="mb-8 w-full max-w-md flex flex-col gap-4"
           onSubmit={handleSubmit}
         >
-          <label className="-mb-2 pl-2">Event Name</label>
+          <div className="flex justify-between items-center -mb-2 px-1">
+            <label className="pl-1">Event Name</label>
+            <span className={`text-xs ${eventName.length >= MAX_EVENT_NAME_LENGTH ? 'text-red-600 font-semibold' : 'text-zinc-400'}`}>
+              {eventName.length}/{MAX_EVENT_NAME_LENGTH}
+            </span>
+          </div>
           <input
             type="text"
+            maxLength={MAX_EVENT_NAME_LENGTH}
             placeholder="Eg : John's wedding"
             value={eventName}
-            onChange={(e) => setEventName(e.target.value)}
+            onChange={(e) => setEventName(e.target.value.slice(0, MAX_EVENT_NAME_LENGTH))}
             className="border rounded p-2 focus:outline-[#03089a] shadow-sm"
             required
           />
