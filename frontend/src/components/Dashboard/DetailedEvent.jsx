@@ -583,17 +583,13 @@ const handleSave = async () => {
                     <h2 className="text-xs font-bold text-zinc-900 uppercase tracking-wide">
                       Guest RSVP &amp; Invitation
                     </h2>
-                    {invitationMedia?.url && (
-                      <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.2 rounded-full flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block"></span>
-                        Live
-                      </span>
-                    )}
                     {!isCompleted && rsvpLocked && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-900 bg-amber-100 border border-amber-300 px-2 py-0.2 rounded-full">
-                        <HiLockClosed size={10} />
-                        <span>RSVPs Locked</span>
-                      </span>
+                      <HiLockClosed
+                        size={14}
+                        className="text-amber-700 shrink-0"
+                        title="RSVPs are locked"
+                        aria-label="RSVPs are locked"
+                      />
                     )}
                   </div>
                   <p className="text-[11px] text-zinc-500 mt-0.5">
@@ -615,11 +611,7 @@ const handleSave = async () => {
                         type="button"
                         disabled={togglingRsvpLock}
                         onClick={handleToggleRsvpLock}
-                        className={`font-semibold text-xs px-2.5 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-50 ${
-                          rsvpLocked
-                            ? "bg-amber-100 hover:bg-amber-200 text-amber-900 border-amber-300"
-                            : "bg-zinc-200/80 hover:bg-zinc-200 text-zinc-800 border-zinc-300"
-                        }`}
+                        className="min-w-[96px] text-center font-semibold text-xs px-2.5 py-1.5 rounded-lg border transition cursor-pointer disabled:opacity-50 bg-zinc-200/80 hover:bg-zinc-200 text-zinc-800 border-zinc-300"
                         title={
                           rsvpLocked
                             ? "Allow guests to submit or edit RSVPs again"

@@ -13,7 +13,7 @@ import {
 } from '@/store/features/participantSlice';
 import { eventCreatorService } from '@/utils';
 import { MAX_NAME_LENGTH } from '@/constants';
-import { HiChatAlt2, HiTrash, HiSearch, HiX } from 'react-icons/hi';
+import { HiChatAlt2, HiTrash, HiSearch, HiX, HiCheck } from 'react-icons/hi';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[6-9]\d{9}$/;
@@ -716,7 +716,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
                   {/* Email Action / Status */}
                   {participant.inviteSent ? (
                     <span className="text-[10px] text-emerald-800 bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 rounded font-semibold cursor-default flex items-center gap-1">
-                      <span>✓</span>
+                      <HiCheck size={12} className="shrink-0" />
                       <span>Invite Sent</span>
                     </span>
                   ) : isValidEmail(participant.email) ? (
