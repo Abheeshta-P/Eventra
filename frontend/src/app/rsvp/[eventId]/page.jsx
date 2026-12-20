@@ -21,6 +21,14 @@ import { Logo, PdfViewer, Loading } from '@/components';
 import { eventCreatorService } from '@/utils';
 import { MAX_NAME_LENGTH } from '@/constants';
 
+const normalizeIndianPhone = (val) => {
+  if (!val || typeof val !== 'string') return null;
+  const digits = val.replace(/\D/g, '');
+  if (digits.length === 10 && /^[6-9]\d{9}$/.test(digits)) return digits;
+  if (digits.length === 12 && /^91[6-9]\d{9}$/.test(digits)) return digits.slice(2);
+  return null;
+};
+
 export default function PublicRSVPPage() {
   const params = useParams();
   const eventId = params?.eventId;
@@ -36,6 +44,7 @@ export default function PublicRSVPPage() {
   // Form fields
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [phoneError, setPhoneError] = useState('');
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState('attending');
   const [headcount, setHeadcount] = useState(1);
@@ -137,6 +146,18 @@ export default function PublicRSVPPage() {
       return;
     }
 
+    const trimmedPhone = phone.trim();
+    let submittedPhone = trimmedPhone;
+    if (!isIdentifiedGuest && trimmedPhone) {
+      const normalized = normalizeIndianPhone(trimmedPhone);
+      if (!normalized) {
+        setPhoneError('Please enter a valid 10-digit Indian phone number (starting with 6–9).');
+        return;
+      }
+      submittedPhone = normalized;
+    }
+    setPhoneError('');
+
     setSubmitting(true);
     try {
       const res = await fetch(`${url}/api/public/event/${eventId}/rsvp`, {
@@ -145,7 +166,7 @@ export default function PublicRSVPPage() {
         body: JSON.stringify({
           guestId,
           name: name.trim(),
-          phone: phone.trim(),
+          phone: submittedPhone,
           email: email.trim(),
           rsvpStatus: status,
           headcount: status === 'attending' ? headcount : 0,
@@ -446,6 +467,7 @@ export default function PublicRSVPPage() {
                   setName('');
                   setEmail('');
                   setPhone('');
+                  setPhoneError('');
                   try {
                     window.localStorage.removeItem(`eventra_rsvp_guest_${eventId}`);
                   } catch {
@@ -489,11 +511,30 @@ export default function PublicRSVPPage() {
                   </label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={15}
                     placeholder="e.g. 9876543210"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-zinc-300 focus:outline-none focus:border-[#03089a] text-xs font-medium text-zinc-900 bg-white"
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setPhone(val);
+                      if (phoneError && (!val.trim() || normalizeIndianPhone(val))) {
+                        setPhoneError('');
+                      }
+                    }}
+                    onBlur={() => {
+                      if (phone.trim() && !normalizeIndianPhone(phone)) {
+                        setPhoneError('Please enter a valid 10-digit Indian phone number (starting with 6–9).');
+                      }
+                    }}
+                    aria-invalid={Boolean(phoneError)}
+                    className={`w-full px-3.5 py-2.5 rounded-xl border focus:outline-none text-xs font-medium text-zinc-900 bg-white ${
+                      phoneError ? 'border-red-500 focus:border-red-600' : 'border-zinc-300 focus:border-[#03089a]'
+                    }`}
                   />
+                  {phoneError && (
+                    <p className="text-[11px] text-red-600 font-medium mt-1">{phoneError}</p>
+                  )}
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-zinc-700 uppercase tracking-wide mb-1">

@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { nanoid } from '@reduxjs/toolkit';
 import Swal from 'sweetalert2';
@@ -45,6 +45,31 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
   const [sendingSingleId, setSendingSingleId] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
+  const latestSyncRef = useRef(0);
+
+  /**
+   * Auto-saves participant changes on existing events without flashing the
+   * manual Save button; falls back to showing Save only if syncing fails.
+   */
+  const persistParticipants = async (updatedList, actionLabel) => {
+    if (isCreating || !eventId) {
+      setHasChanges(true);
+      return;
+    }
+
+    const syncId = ++latestSyncRef.current;
+    try {
+      const res = await eventCreatorService.updateEventDetails(eventId, { participants: updatedList });
+      if (syncId === latestSyncRef.current && res?.event?.participants) {
+        dispatch(setInitialParticipants(res.event.participants));
+      } else if (!res?.event?.participants) {
+        setHasChanges(true);
+      }
+    } catch (err) {
+      console.error(`Failed to auto-save ${actionLabel}:`, err);
+      setHasChanges(true);
+    }
+  };
 
   const unsentParticipants = participants.filter(p => isValidEmail(p.email) && !p.inviteSent);
   const unsentEmailsCount = unsentParticipants.length;
@@ -117,19 +142,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
     setName('');
     setEmail('');
     setPhone('');
-    setHasChanges(true);
-
-    if (!isCreating && eventId) {
-      const updatedList = [...participants, participantInfo];
-      eventCreatorService.updateEventDetails(eventId, { participants: updatedList })
-        .then((res) => {
-          if (res?.event?.participants) {
-            dispatch(setInitialParticipants(res.event.participants));
-            setHasChanges(false);
-          }
-        })
-        .catch(err => console.error('Failed to auto-save added invitee:', err));
-    }
+    persistParticipants([...participants, participantInfo], 'added invitee');
   };
 
   const handleBulkImport = () => {
@@ -216,19 +229,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
     if (newItems.length > 0) {
       dispatch(addMultipleParticipants(newItems));
       setBulkText('');
-      setHasChanges(true);
-
-      if (!isCreating && eventId) {
-        const updatedList = [...participants, ...newItems];
-        eventCreatorService.updateEventDetails(eventId, { participants: updatedList })
-          .then((res) => {
-            if (res?.event?.participants) {
-              dispatch(setInitialParticipants(res.event.participants));
-              setHasChanges(false);
-            }
-          })
-          .catch(err => console.error('Failed to auto-save bulk invitees:', err));
-      }
+      persistParticipants([...participants, ...newItems], 'bulk invitees');
 
       let msg = `Added ${newItems.length} invitee(s).`;
       if (duplicatesCount > 0) msg += ` (${duplicatesCount} duplicates skipped)`;
@@ -395,40 +396,18 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
     window.open(url, '_blank');
   };
 
-  const handleToggle = async (id) => {
+  const handleToggle = (id) => {
     dispatch(toggleParticipant({ id }));
-    setHasChanges(true);
-    if (!isCreating && eventId) {
-      const updatedList = participants.map(p => 
-        (p.id === id || p._id === id) ? { ...p, completed: !p.completed } : p
-      );
-      try {
-        const res = await eventCreatorService.updateEventDetails(eventId, { participants: updatedList });
-        if (res?.event?.participants) {
-          dispatch(setInitialParticipants(res.event.participants));
-          setHasChanges(false);
-        }
-      } catch (err) {
-        console.error('Failed to auto-save check-in toggle:', err);
-      }
-    }
+    const updatedList = participants.map(p =>
+      (p.id === id || p._id === id) ? { ...p, completed: !p.completed } : p
+    );
+    persistParticipants(updatedList, 'check-in toggle');
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     dispatch(deleteParticipant({ id }));
-    setHasChanges(true);
-    if (!isCreating && eventId) {
-      const updatedList = participants.filter(p => p.id !== id && p._id !== id);
-      try {
-        const res = await eventCreatorService.updateEventDetails(eventId, { participants: updatedList });
-        if (res?.event?.participants) {
-          dispatch(setInitialParticipants(res.event.participants));
-          setHasChanges(false);
-        }
-      } catch (err) {
-        console.error('Failed to auto-save delete invitee:', err);
-      }
-    }
+    const updatedList = participants.filter(p => p.id !== id && p._id !== id);
+    persistParticipants(updatedList, 'delete invitee');
   };
 
   return (
@@ -543,21 +522,21 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
       <div className="bg-zinc-100 p-3 rounded-2xl border border-zinc-300 mb-3 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-bold text-zinc-900">
+            <span className="text-xs sm:text-sm font-bold text-zinc-900">
               Guest List ({participants?.length || 0})
             </span>
             {sentInvitesCount > 0 && (
-              <span className="text-[10px] font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2 py-0.5 rounded-full">
                 {sentInvitesCount} invited
               </span>
             )}
             {unsentEmailsCount > 0 && !isDisabled && (
-              <span className="text-[10px] font-semibold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-amber-800 bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
                 {unsentEmailsCount} pending email(s)
               </span>
             )}
             {isDisabled && (
-              <span className="text-[10px] font-semibold text-zinc-600 bg-zinc-200 border border-zinc-300 px-2 py-0.5 rounded-full">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-zinc-600 bg-zinc-200 border border-zinc-300 px-2 py-0.5 rounded-full">
                 Read-Only
               </span>
             )}
@@ -572,7 +551,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search name, email, phone..."
-                className="w-full pl-8 pr-7 py-1 text-xs border border-zinc-300 rounded-lg bg-zinc-50 text-zinc-900 focus:outline-none focus:border-[#03089a]"
+                className="w-full pl-8 pr-7 py-1 text-[11px] sm:text-xs border border-zinc-300 rounded-lg bg-zinc-50 text-zinc-900 focus:outline-none focus:border-[#03089a]"
               />
               {searchQuery && (
                 <button
@@ -601,7 +580,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
                 onChange={handleToggleSelectAll}
                 className="accent-[#03089a] h-3.5 w-3.5 cursor-pointer rounded"
               />
-              <span className="font-medium text-zinc-800 text-xs">
+              <span className="font-medium text-zinc-800 text-[11px] sm:text-xs">
                 {unsentIds.length > 50 ? `Select First 50 (${unsentIds.length} pending)` : `Select All (${unsentIds.length})`}
               </span>
             </label>
@@ -616,7 +595,7 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
                 type="button"
                 disabled={selectedIds.length === 0 || sendingInvites}
                 onClick={handleSendSelectedInvites}
-                className="text-xs font-semibold bg-[#03089a] hover:bg-[#020677] text-zinc-100 px-3 py-1.5 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed shadow-none cursor-pointer"
+                className="text-[11px] sm:text-xs font-semibold bg-[#03089a] hover:bg-[#020677] text-zinc-100 px-3 py-1.5 rounded-lg transition disabled:opacity-40 disabled:cursor-not-allowed shadow-none cursor-pointer"
                 title={selectedIds.length > 0 ? `Send email invitation to ${selectedIds.length} selected recipient(s)` : 'Select at least one recipient to send'}
               >
                 {sendingInvites 
@@ -629,168 +608,235 @@ function ParticipantList({ eventId, isCreating = false, setHasChanges, isDisable
       </div>
 
       {/* 3. Scrollable Invitee List Container (Fixed Max Height with Dedicated Scroll) */}
-      <div className="max-h-[460px] overflow-y-auto scrollbar-thin pr-1 border border-zinc-300/80 rounded-2xl p-2 bg-zinc-200/50">
+      <div className="max-h-[460px] overflow-y-auto scrollbar-thin border border-zinc-300/80 rounded-xl bg-white">
         {displayedParticipants.length === 0 ? (
-          <div className="text-center py-10 bg-zinc-100 rounded-xl border border-dashed border-zinc-300 text-zinc-500">
+          <div className="text-center py-10 px-4 bg-zinc-50 text-zinc-500">
             {searchQuery.trim() ? (
               <>
-                <p className="text-xs font-semibold text-zinc-700">No matching invitees found</p>
-                <p className="text-[11px] text-zinc-500 mt-0.5">Try searching with a different name, email, or phone number.</p>
+                <p className="text-xs sm:text-sm font-semibold text-zinc-700">No matching invitees found</p>
+                <p className="text-[11px] sm:text-xs text-zinc-500 mt-0.5">Try searching with a different name, email, or phone number.</p>
               </>
             ) : (
               <>
-                <p className="text-xs font-semibold text-zinc-700">No invitees on the list yet</p>
-                <p className="text-[11px] text-zinc-500 mt-0.5">Use the form above to add single guests or bulk import contacts.</p>
+                <p className="text-xs sm:text-sm font-semibold text-zinc-700">No invitees on the list yet</p>
+                <p className="text-[11px] sm:text-xs text-zinc-500 mt-0.5">Use the form above to add single guests or bulk import contacts.</p>
               </>
             )}
           </div>
         ) : (
-          <ul className="space-y-2">
-            {displayedParticipants.map((participant, index) => {
-          const rsvpBadge = participant.rsvpStatus === 'attending' 
-            ? { bg: 'bg-emerald-100 text-emerald-800 border-emerald-300', text: `Attending (${participant.headcount || 1})` }
-            : participant.rsvpStatus === 'declined'
-            ? { bg: 'bg-red-100 text-red-800 border-red-300', text: 'Declined' }
-            : { bg: 'bg-zinc-200 text-zinc-600 border-zinc-300', text: 'Pending' };
+          <div>
+            {/* Sticky Table Header (sm+) */}
+            <div className="hidden sm:grid sm:grid-cols-[48px_minmax(0,1fr)_44px_225px_28px] md:grid-cols-[52px_minmax(0,1fr)_48px_250px_28px] items-center gap-2.5 px-3 py-2 bg-zinc-100 border-b border-zinc-200 text-[11px] md:text-xs font-semibold uppercase tracking-wide text-zinc-500 sticky top-0 z-10">
+              <span>#</span>
+              <span>Guest</span>
+              <span className="text-center">RSVP</span>
+              <span className="text-right">Actions</span>
+              <span className="sr-only">Delete</span>
+            </div>
 
-          return (
-            <li 
-              key={participant.id || index} 
-              className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3 bg-zinc-100 border border-zinc-300 rounded-xl transition-all ${
-                participant.completed ? 'opacity-70 bg-zinc-200/50' : ''
-              }`}
-            >
-              {/* Name & Contact Details (Full width on mobile, flexible on desktop) */}
-              <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
-                {/* Checkbox (Check-in) */}
-                <input
-                  type="checkbox"
-                  aria-label="Door check-in"
-                  disabled={isDisabled}
-                  className={`mt-0.5 sm:mt-0 accent-[#03089a] h-4 w-4 shrink-0 ${
-                    isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-                  }`}
-                  checked={participant.completed}
-                  onChange={() => !isDisabled && handleToggle(participant.id || participant._id)}
-                />
+            <ul className="divide-y divide-zinc-200">
+              {displayedParticipants.map((participant, index) => {
+                const participantKey = participant.id || participant._id || index;
+                const rsvpBadge = participant.rsvpStatus === 'attending'
+                  ? {
+                      bg: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+                      text: String(participant.headcount || 1),
+                      title: `Attending (${participant.headcount || 1})`
+                    }
+                  : participant.rsvpStatus === 'declined'
+                  ? {
+                      bg: 'bg-red-50 text-red-700 border-red-200',
+                      text: '0',
+                      title: 'Declined (0)'
+                    }
+                  : {
+                      bg: 'bg-zinc-100 text-zinc-500 border-zinc-200',
+                      text: '0',
+                      title: 'Pending RSVP (0)'
+                    };
 
-                {/* Number Badge */}
-                <div className="bg-zinc-200 text-zinc-700 text-center px-1.5 py-0.5 rounded font-bold text-xs shrink-0 cursor-default mt-0.5 sm:mt-0">
-                  #{index + 1}
-                </div>
+                const hasSubInfo = Boolean(
+                  participant.email ||
+                  participant.phone ||
+                  (participant.dietary && participant.dietary !== 'None') ||
+                  participant.note
+                );
 
-                {/* Contact Info */}
-                <div className="min-w-0 flex-1">
-                  <p className={`font-bold text-zinc-900 break-words [overflow-wrap:anywhere] ${participant.completed ? 'line-through text-zinc-500' : ''}`}>
-                    {participant.name}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-zinc-600 text-xs mt-0.5 break-all">
-                    {participant.email && <span className="break-all">{participant.email}</span>}
-                    {participant.email && participant.phone && <span>•</span>}
-                    {participant.phone && <span>{participant.phone}</span>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
-                    {participant.dietary && participant.dietary !== 'None' && (
-                      <span className="bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded border border-amber-300 font-medium shrink-0">
-                        Diet: {participant.dietary}
-                      </span>
-                    )}
-                    {participant.note && (
-                      <span className="text-zinc-600 italic break-words flex items-center gap-1" title={participant.note}>
-                        <HiChatAlt2 size={12} className="shrink-0 text-zinc-500" />
-                        <span className="truncate max-w-full sm:max-w-[240px]">&quot;{participant.note}&quot;</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Badges & Actions (Clean responsive wrap below contact info on mobile) */}
-              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-200 sm:shrink-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {/* RSVP Status */}
-                  <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${rsvpBadge.bg} cursor-default`}>
-                    {rsvpBadge.text}
-                  </span>
-
-                  {/* Email Action / Status */}
-                  {participant.inviteSent ? (
-                    <span className="text-[10px] text-emerald-800 bg-emerald-100 border border-emerald-300 px-1.5 py-0.5 rounded font-semibold cursor-default flex items-center gap-1">
-                      <HiCheck size={12} className="shrink-0" />
-                      <span>Invite Sent</span>
-                    </span>
-                  ) : isValidEmail(participant.email) ? (
-                    !isCreating && eventId && !isDisabled ? (
-                      <div className="flex items-center gap-1.5">
-                        <label className="flex items-center gap-1 text-[11px] text-zinc-700 cursor-pointer select-none bg-zinc-200/60 hover:bg-zinc-200 px-1.5 py-1 rounded border border-zinc-300" title="Select for bulk email dispatch">
-                          <input
-                            type="checkbox"
-                            checked={selectedIds.includes(participant.id || participant._id)}
-                            onChange={() => handleToggleSelectOne(participant.id || participant._id)}
-                            className="accent-[#03089a] h-3.5 w-3.5 cursor-pointer rounded"
-                          />
-                          <span className="text-[10px] font-medium text-zinc-700">Select</span>
-                        </label>
-                        <button
-                          type="button"
-                          disabled={sendingSingleId === (participant.id || participant._id)}
-                          onClick={() => handleSendIndividualInvite(participant)}
-                          className="text-[11px] font-semibold bg-[#03089a] hover:bg-[#020677] text-zinc-100 px-2 py-1 rounded-md transition disabled:opacity-50 cursor-pointer shadow-none"
-                          title={`Send invitation email to ${participant.name}`}
-                        >
-                          {sendingSingleId === (participant.id || participant._id) ? 'Sending...' : 'Send Email'}
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="text-[10px] text-amber-800 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded font-medium cursor-default">
-                        Unsent
-                      </span>
-                    )
-                  ) : participant.email && participant.email.trim() ? (
-                    <span className="text-[10px] text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded font-medium cursor-default" title="Invalid email address format">
-                      Invalid Email
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-zinc-500 bg-zinc-200 px-1.5 py-0.5 rounded font-medium cursor-default">
-                      No Email
-                    </span>
-                  )}
-
-                  {/* WhatsApp Share Button */}
-                  {isValidPhone(participant.phone) ? (
-                    !isDisabled && (
-                      <button
-                        type="button"
-                        onClick={() => handleIndividualWhatsApp(participant)}
-                        className="text-[11px] font-medium text-emerald-800 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 px-2 py-1 rounded-md transition cursor-pointer"
-                        title={`Send RSVP link to ${participant.name} via WhatsApp`}
-                      >
-                        WhatsApp
-                      </button>
-                    )
-                  ) : participant.phone && participant.phone.trim() ? (
-                    <span className="text-[10px] text-zinc-500 bg-zinc-200 border border-zinc-300 px-1.5 py-0.5 rounded font-medium cursor-default" title="Requires a 10-digit Indian phone number">
-                      Invalid Phone
-                    </span>
-                  ) : null}
-                </div>
-
-                {/* Delete Button */}
-                {!isDisabled && (
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(participant.id || participant._id)}
-                    className="text-zinc-500 hover:text-red-700 p-1.5 rounded-lg transition shrink-0 ml-auto sm:ml-0 cursor-pointer"
-                    title="Remove Invitee"
+                return (
+                  <li
+                    key={participantKey}
+                    className={`px-3 py-2 transition-colors hover:bg-zinc-50/90 ${
+                      participant.completed ? 'bg-zinc-100/70 opacity-65' : 'bg-white'
+                    }`}
                   >
-                    <HiTrash size={16} />
-                  </button>
-                )}
-              </div>
-            </li>
-          );
-        })}
-          </ul>
+                    <div className="grid grid-cols-[auto_minmax(0,1fr)_28px] sm:grid-cols-[48px_minmax(0,1fr)_44px_225px_28px] md:grid-cols-[52px_minmax(0,1fr)_48px_250px_28px] items-center gap-x-2.5 gap-y-1.5">
+                      {/* 1. Door Check-in + Row Number */}
+                      <div className="flex items-center gap-2 shrink-0">
+                        <input
+                          type="checkbox"
+                          aria-label="Door check-in"
+                          disabled={isDisabled}
+                          className={`accent-[#03089a] h-3.5 w-3.5 shrink-0 rounded ${
+                            isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+                          }`}
+                          checked={participant.completed}
+                          onChange={() => !isDisabled && handleToggle(participant.id || participant._id)}
+                        />
+                        <span className="text-[10px] sm:text-[11px] font-medium text-zinc-400 tabular-nums select-none">
+                          {index + 1}
+                        </span>
+                      </div>
+
+                      {/* 2. Guest Name & Contact Metadata */}
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs sm:text-sm md:text-[15px] font-semibold text-zinc-900 truncate ${
+                            participant.completed ? 'line-through text-zinc-500' : ''
+                          }`}
+                          title={participant.name}
+                        >
+                          {participant.name}
+                        </p>
+
+                        {hasSubInfo && (
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] sm:text-[11px] md:text-xs text-zinc-500 mt-0.5 min-w-0">
+                            {participant.email && (
+                              <span className="truncate max-w-[200px]" title={participant.email}>
+                                {participant.email}
+                              </span>
+                            )}
+                            {participant.email && participant.phone && (
+                              <span className="text-zinc-300" aria-hidden="true">•</span>
+                            )}
+                            {participant.phone && (
+                              <span className="tabular-nums whitespace-nowrap">{participant.phone}</span>
+                            )}
+                            {participant.dietary && participant.dietary !== 'None' && (
+                              <span className="text-[9px] sm:text-[10px] bg-amber-50 text-amber-900 px-1.5 py-px rounded border border-amber-200 font-medium whitespace-nowrap">
+                                Diet: {participant.dietary}
+                              </span>
+                            )}
+                            {participant.note && (
+                              <span
+                                className="inline-flex items-center gap-1 text-zinc-500 italic min-w-0 max-w-[180px]"
+                                title={participant.note}
+                              >
+                                <HiChatAlt2 size={11} className="shrink-0 text-zinc-400" />
+                                <span className="truncate">&quot;{participant.note}&quot;</span>
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 3. Delete Action (Top-right on mobile, far-right column on sm+) */}
+                      <div className="col-start-3 row-start-1 sm:col-start-5 sm:row-start-1 justify-self-end">
+                        {!isDisabled && (
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(participant.id || participant._id)}
+                            className="text-zinc-400 hover:text-red-600 hover:bg-red-50 p-1 rounded-md transition cursor-pointer"
+                            title="Remove Invitee"
+                            aria-label={`Remove ${participant.name}`}
+                          >
+                            <HiTrash size={15} />
+                          </button>
+                        )}
+                      </div>
+
+                      {/* 4. RSVP + Invite / Share Actions (Clean second row on mobile, aligned table cells on sm+) */}
+                      <div className="col-span-3 row-start-2 flex flex-wrap items-center justify-between gap-2 pl-8 pt-1 border-t border-zinc-100 sm:contents">
+                        {/* RSVP Count */}
+                        <div className="sm:col-start-3 sm:row-start-1 sm:flex sm:justify-center">
+                          <span
+                            className={`inline-flex items-center justify-center min-w-[26px] text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full border tabular-nums whitespace-nowrap cursor-default ${rsvpBadge.bg}`}
+                            title={rsvpBadge.title}
+                          >
+                            {rsvpBadge.text}
+                          </span>
+                        </div>
+
+                        {/* Email & WhatsApp Actions */}
+                        <div className="sm:col-start-4 sm:row-start-1 flex flex-wrap sm:flex-nowrap items-center justify-end gap-1.5">
+                          {participant.inviteSent ? (
+                            <span
+                              className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded font-medium whitespace-nowrap cursor-default"
+                              title="Invitation email sent"
+                            >
+                              <HiCheck size={12} className="shrink-0" />
+                              <span>Invite Sent</span>
+                            </span>
+                          ) : isValidEmail(participant.email) ? (
+                            !isCreating && eventId && !isDisabled ? (
+                              <div className="flex items-center gap-1">
+                                <label
+                                  className="inline-flex items-center gap-1 text-[10px] sm:text-[11px] text-zinc-600 hover:text-zinc-900 cursor-pointer select-none bg-zinc-100 hover:bg-zinc-200/80 px-1.5 py-0.5 rounded border border-zinc-300 whitespace-nowrap"
+                                  title="Select for bulk email dispatch"
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedIds.includes(participant.id || participant._id)}
+                                    onChange={() => handleToggleSelectOne(participant.id || participant._id)}
+                                    className="accent-[#03089a] h-3 w-3 cursor-pointer rounded"
+                                  />
+                                  <span className="text-[9px] sm:text-[10px] font-medium">Select</span>
+                                </label>
+                                <button
+                                  type="button"
+                                  disabled={sendingSingleId === (participant.id || participant._id)}
+                                  onClick={() => handleSendIndividualInvite(participant)}
+                                  className="text-[10px] sm:text-[11px] font-semibold bg-[#03089a] hover:bg-[#020677] text-zinc-100 px-2 py-0.5 rounded transition disabled:opacity-50 cursor-pointer whitespace-nowrap"
+                                  title={`Send invitation email to ${participant.name}`}
+                                >
+                                  {sendingSingleId === (participant.id || participant._id) ? 'Sending...' : 'Send'}
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[10px] sm:text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-medium whitespace-nowrap cursor-default">
+                                Unsent
+                              </span>
+                            )
+                          ) : participant.email && participant.email.trim() ? (
+                            <span
+                              className="text-[10px] sm:text-[11px] text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded font-medium whitespace-nowrap cursor-default"
+                              title="Invalid email address format"
+                            >
+                              Invalid Email
+                            </span>
+                          ) : (
+                            <span className="text-[10px] sm:text-[11px] text-zinc-400 whitespace-nowrap cursor-default">
+                              No email
+                            </span>
+                          )}
+
+                          {/* WhatsApp Share Button */}
+                          {isValidPhone(participant.phone) ? (
+                            !isDisabled && (
+                              <button
+                                type="button"
+                                onClick={() => handleIndividualWhatsApp(participant)}
+                                className="text-[10px] sm:text-[11px] font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded transition cursor-pointer whitespace-nowrap"
+                                title={`Send RSVP link to ${participant.name} via WhatsApp`}
+                              >
+                                WhatsApp
+                              </button>
+                            )
+                          ) : participant.phone && participant.phone.trim() ? (
+                            <span
+                              className="text-[10px] sm:text-[11px] text-zinc-500 bg-zinc-100 border border-zinc-200 px-1.5 py-0.5 rounded font-medium whitespace-nowrap cursor-default"
+                              title="Requires a 10-digit Indian phone number"
+                            >
+                              Invalid Phone
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         )}
       </div>
     </div>

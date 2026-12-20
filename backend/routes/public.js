@@ -6,6 +6,16 @@ import cloudinary from '../utils/cloudinary.js';
 
 const router = express.Router();
 
+function normalizeIndianPhone(val) {
+  if (!val || typeof val !== 'string') return null;
+  const trimmed = val.trim();
+  if (!trimmed || trimmed === 'undefined' || trimmed === 'null') return null;
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length === 10 && /^[6-9]\d{9}$/.test(digits)) return digits;
+  if (digits.length === 12 && /^91[6-9]\d{9}$/.test(digits)) return digits.slice(2);
+  return null;
+}
+
 function escapeHtml(str = '') {
   return String(str)
     .replace(/&/g, '&amp;')
@@ -244,7 +254,8 @@ router.post('/event/:id/rsvp', async (req, res) => {
 
     const validGuestId = guestId && guestId !== 'undefined' && guestId !== 'null' ? guestId.toString() : null;
     const validEmail = email && email !== 'undefined' && email !== 'null' ? email.trim().toLowerCase() : null;
-    const validPhone = phone && phone !== 'undefined' && phone !== 'null' ? phone.trim() : null;
+    const rawPhone = phone && phone !== 'undefined' && phone !== 'null' ? phone.toString().trim() : '';
+    const validPhone = rawPhone ? normalizeIndianPhone(rawPhone) : null;
 
     // Only update an existing participant when matched by verified identifiers: guestId -> email -> phone (never plain name alone)
     let participantIndex = -1;
@@ -258,6 +269,19 @@ router.post('/event/:id/rsvp', async (req, res) => {
         matchedByGuestId = true;
       }
     }
+
+    const matchesExistingOrganizerPhone =
+      matchedByGuestId &&
+      rawPhone &&
+      event.participants[participantIndex]?.phone &&
+      event.participants[participantIndex].phone.trim() === rawPhone;
+
+    if (rawPhone && !validPhone && !matchesExistingOrganizerPhone) {
+      return res.status(400).json({
+        error: 'Please enter a valid 10-digit Indian phone number (starting with 6–9).'
+      });
+    }
+
     if (participantIndex === -1 && validEmail) {
       participantIndex = event.participants.findIndex(
         p => p.email && p.email.trim().toLowerCase() === validEmail
@@ -265,7 +289,7 @@ router.post('/event/:id/rsvp', async (req, res) => {
     }
     if (participantIndex === -1 && validPhone) {
       participantIndex = event.participants.findIndex(
-        p => p.phone && p.phone.trim() === validPhone
+        p => p.phone && normalizeIndianPhone(p.phone) === validPhone
       );
     }
 
