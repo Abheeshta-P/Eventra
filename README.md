@@ -1,7 +1,7 @@
-<h1 align='center'>Eventra - Digital Event Management & Vendor Marketplace</h1>
+<h1 align="center">Eventra</h1>
 
 <p align="center">
-  <strong>The all-in-one Event Operating System: Plan events, discover and book verified vendors, collect digital RSVPs, and manage guest lists seamlessly.</strong>
+  <strong>Event Operating System & Vendor Marketplace — plan events, book vendors, showcase custom digital invitations, and track RSVPs in real time.</strong>
 </p>
 
 <p align="center">
@@ -13,43 +13,53 @@
   <img src="https://img.shields.io/badge/License-All_Rights_Reserved-red.svg" alt="License" />
 </p>
 
+## Overview
 
-## What is Eventra?
+**Eventra** brings event organizers and service providers together in a single workspace. Hosts can plan events, book and settle verified vendors (caterers, decorators, venues, photographers, and more), design or upload custom PDF/image invitations, and manage guest RSVPs and door check-ins from one dashboard.
 
-**Eventra** simplifies event planning by bringing hosts and service providers together under one unified digital platform. 
-
-Whether you are hosting a wedding, corporate conference, or birthday celebration, Eventra helps you organize every detail: from booking caterers, decorators, and venues, to sending branded digital invitations and tracking guest RSVPs in real time.
-
-
-## Tech Stack & Architecture
-
-Eventra is built as a decoupled full-stack web application designed for fast page loads, real-time coordination, and scalable state management:
+## Architecture & Tech Stack
 
 ```
 ┌────────────────────────────────────────────────────────┐
 │                   Next.js 14 Client                    │
-│   (App Router • Tailwind CSS • Redux Toolkit • Icons)   │
+│  (App Router • Tailwind CSS • Redux Toolkit • pdf.js)  │
 └───────────────────────────┬────────────────────────────┘
-                            │  HTTP / REST (JSON)
+                            │ HTTP / REST (JSON)
                             ▼
 ┌────────────────────────────────────────────────────────┐
 │                 Express.js Backend API                 │
-│  (JWT Auth • Role-based Middleware • Nodemailer Utils) │
+│  (JWT Auth • Role Middleware • Nodemailer • Proxy)     │
 └─────────────┬──────────────────────────┬───────────────┘
               │                          │
               ▼                          ▼
      ┌─────────────────┐       ┌──────────────────┐
      │ MongoDB Cluster │       │ Cloudinary Media │
-     │  (Mongoose ODM) │       │ (Provider Gallery│
+     │  (Mongoose ODM) │       │ (Media & Invites)│
      └─────────────────┘       └──────────────────┘
 ```
 
-* **Frontend**: Next.js 14 (App Router) with React 18 and Tailwind CSS for responsive styling. Redux Toolkit manages complex client-side state across multi-step event wizards and door check-ins.
-* **Backend**: Node.js & Express.js with ES Modules. Routes are segmented into public unauthenticated portals (RSVP), role-protected event creator routes, and service provider management routes.
-* **Authentication & Security**: Secure JSON Web Tokens (JWT) stored in HTTP-only cookies to prevent client-side script tampering, coupled with server-side role verification.
-* **Database**: MongoDB with Mongoose ODM modeling users, events, service catalogs, and invitee subdocuments with optimized schema normalization.
-* **Automated Mailer**: Centralized Nodemailer utility with Gmail SMTP and branded HTML templates for event confirmations, booking alerts, and invitation dispatches.
+* **Frontend**: Next.js 14 (App Router), React 18, Tailwind CSS, Redux Toolkit, and `pdfjs-dist` for inline multi-page invitation PDF rendering.
+* **Backend**: Node.js & Express.js (ES Modules) split into authenticated creator/provider routers and unauthenticated public RSVP & media-streaming endpoints.
+* **Auth & Security**: JWT sessions stored in HTTP-only cookies with server-side `verifyToken` checks and role-scoped routes.
+* **Database & Media**: MongoDB (Mongoose ODM) for users, events, bookings, and invitee records; Cloudinary for provider galleries and custom event invitation files.
+* **Email Dispatch**: Centralized Nodemailer SMTP client (`backend/utils/mailer.js`) with branded HTML templates and automatic console mock fallback in development.
 
+## Key Features
+
+### Event Creators
+* **Guided Event Setup & Vendor Booking**: Create events by type, location, and date, browse category providers, and manage booking approvals, delivery confirmations, and offline payment settlements.
+* **Custom Digital Invitations & Canva**: Design invitations in Canva or upload custom flyers/PDFs (`JPG`, `PNG`, `WEBP`, `PDF` up to 10 MB) hosted on Cloudinary and rendered interactively alongside the RSVP form.
+* **Guest List & Invite Dispatch**: Compact, searchable auto-saving guest table with single add, CSV bulk import (up to 100 contacts per import), batch email sending (up to 50 recipients per batch), one-click WhatsApp RSVP sharing, and live door check-in toggles.
+* **Organizer Controls**: Preview guest experience via Preview Mode (`?preview=1`), lock/reopen incoming RSVPs (`rsvpLocked`), and track preparation with per-event task checklists.
+
+### Service Providers
+* **Portfolio & Gallery Management**: Showcase services, pricing tiers, city coverage, and up to 8 gallery images.
+* **Booking Workflow**: Review client inquiries, accept or decline requests, and request delivery verification once completed.
+
+### Public RSVP Portal (`/rsvp/:eventId`)
+* **Personalized Invitee Detection**: Recognizes guests via `?guestId=` or `?email=` links and persists verified guest edits without creating duplicate entries.
+* **Structured Responses**: Collects attendance status, headcount, dietary preference, validated 10-digit Indian phone numbers, and notes (up to 250 characters).
+* **Invitation Viewer & Download**: Renders uploaded posters or multi-page PDFs cleanly with same-height responsive framing and formatted file downloads.
 
 ## Screenshots
 
@@ -69,58 +79,24 @@ Eventra is built as a decoupled full-stack web application designed for fast pag
 |---|---|
 | <img src="https://github.com/user-attachments/assets/6cd5a39c-46a0-4fb2-a535-9103ce8553be" width="500" alt="Email Creator"> | <img src="https://github.com/user-attachments/assets/fc859802-2a2c-4f5c-9812-8af167f79485" width="500" alt="Email Provider"> |
 
+## Roadmap
 
-## Core Platform Features
+- [x] **Feature 1**: Two-Way Vendor Booking & Offline Settlement Flow
+- [x] **Feature 2**: Public Digital RSVP Portal, Custom Invitations & Invitee Management Hub
+- [ ] **Feature 3**: Smart Event Budget Tracker (Target budget vs. actual costs breakdown)
+- [ ] **Feature 4**: Service Provider Ratings & Verified Reviews
+- [ ] **Feature 5**: Advanced Vendor Discovery & Filtering (Price range, distance, category, rating)
+- [ ] **Feature 6**: Event Countdown & Readiness Widget
+- [ ] **Feature 7**: Calendar Sync (`.ics` / Google Calendar) & Schedule Export
 
-### For Event Creators
-* **Guided Event Setup**: Plan events by type, location, and date with tailored vendor categories.
-* **Vendor Booking**: Browse and book caterers, decorators, venues, and photographers.
-* **Task Checklist**: Manage to-dos and track preparation progress directly on your event dashboard.
-* **Event Management**: Monitor active upcoming celebrations and review completed past events.
-* **Canva Integration**: Create custom flyers and invitations with Canva.
+## Documentation
 
-### For Service Providers
-* **Portfolio Showcase**: Display service offerings, pricing, location details, and photo galleries.
-* **Client Inquiries**: Receive and manage client booking requests.
+* **[DEVELOPMENT.md](./DEVELOPMENT.md)** — Prerequisites, environment variables, local dev commands, and directory layout.
+* **[docs/API.md](./docs/API.md)** — Backend REST endpoints, authentication boundaries, and public RSVP/media routes.
 
-<h2 align="center">What's New in Eventra 2.0</h2>
+## Collaboration & License
 
-* **Two-Way Vendor Booking & Settlement**: Booking approvals, delivery verification, and offline payment confirmations.
-* **Digital RSVP Portal (`/rsvp/:eventId`)**: Shareable guest link to collect real-time attendance, party headcount, and dietary preferences.
-* **Smart Invitee Management**: Auto-saving guest lists with CSV bulk imports, live door check-ins, and batch email or send WhatsApp invites.
-* **Polished UI**: Clean, zinc theme design.
+> [!NOTE]
+> **Currently not open to collaboration.** This repository is a personal project and is not accepting external pull requests.
 
-
-## Eventra 2.0 Roadmap
-
-- [x] **Feature 1**: Vendor Booking & Offline Settlement Flow
-- [x] **Feature 2**: Public Digital RSVP Portal & Invitee Management Hub
-- [ ] **Feature 3**: Smart Event Budget Tracker (Track target budget vs. actual costs with visual breakdown)
-- [ ] **Feature 4**: Service Provider Ratings & Verified Reviews (5-star rating system with client feedback)
-- [ ] **Feature 5**: Advanced Discovery & Smart Filtering (Filter by price range, distance, category, and minimum rating)
-- [ ] **Feature 6**: Event Countdown & Readiness Widget (Real-time countdown timer, checklist progress, and readiness score)
-- [ ] **Feature 7**: Calendar Sync (.ics export & Google Calendar) & Downloadable Schedule PDF
-
-
-## Getting Started
-
-To install dependencies and run the project locally, refer to the complete guide:
-
-**[DEVELOPMENT.md](./DEVELOPMENT.md)**
-
-
-## Contact & Support
-
-Feel free to reach out if you have questions, feedback, or suggestions!
-
-## Collaboration & Contribution Notice
-
-> [!NOTE]  
-> **Currently not open to collaboration.**  
-> This repository is a personal project and is currently not accepting external pull requests or contributions. Please do not raise PRs.
-
-## License
-
-**©Abheeshta-P. All Rights Reserved.**  
-
-> **Note**: Project is under development for 2.0
+**© Abheeshta-P. All Rights Reserved.**
